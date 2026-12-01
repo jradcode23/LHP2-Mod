@@ -70,7 +70,7 @@ public class ArchipelagoOptions
 
     [DisplayName("Knockback Link")]
     [Description("Set how knockback will work in the Archipelago session")]
-    [DefaultValue(Config.DeathLinkTag.Off)]
+    [DefaultValue(Config.KnockbackLinkTag.Off)]
     public Config.KnockbackLinkTag KnockbackLink { get; set; } = Config.KnockbackLinkTag.Off;
 }
 

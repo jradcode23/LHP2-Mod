@@ -643,7 +643,7 @@ public class ArchipelagoHandler
 
         }
         _session.Socket.SendPacket(packet);
-        LastDeathLinkPacketTime = now;
+        LastKnockbackLinkPacketTime = now;
         return true;
     }
 

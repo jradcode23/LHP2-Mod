@@ -491,7 +491,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
                 return;
             }
 
-            _isProcessingOutboundDeathLinks = true;
+            _isProcessingOutboundKnockbackLinks = true;
         }
         HintSystem.AddInterruptedMessageToFront($"Sending Knockback", 0);
         StartBackgroundProcessor(ProcessOutboundKnockbackLinkQueue, "OutboundKnockbackLinkProcessor");
