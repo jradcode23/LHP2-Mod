@@ -75,6 +75,7 @@ internal static partial class Sigs64
         new(SigKind.Code, "Hook_HubMapEntry", 0x4AFB7B, "80 4C 8A 02 04 48 8B 15 ?? ?? ?? ??", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Hook_SendDeath", 0x4BD512, "41 88 5E 6C 84 C9", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Hook_Frame", 0x4142F0, "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 50 83 3D ?? ?? ?? ?? 00", 0, 0, 0, 0x0, 0),
+        new(SigKind.Code, "Hook_SendKnockback", 0x71D70, "E8 ?? ?? ?? ?? 48 85 F6 74 07", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Fn_LoseStuds", 0x372150, "48 89 5C 24 08 48 89 6C 24 10 56 57 41 54 41 56 41 57 48 83 EC 20", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Fn_StudDropSpawner", 0x36B420, "4C 8B DC 53 41 54 41 55 41 56 48 81 EC E8 00 00 00", 0, 0, 0, 0x0, 0),
         new(SigKind.Rip, "MapID", 0x19DC3E4, "89 05 ?? ?? ?? ?? 83 F8 FF 75 08", 0, 2, 6, 0x0, 0),

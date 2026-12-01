@@ -167,6 +167,9 @@ internal static unsafe class HooksX64
         // Death sending: after "mov [r14+0x6C], bl", the player is in R14 (EBX on 32-bit)
         Hook(hooks, "Hook_SendDeath", AsmHookBehaviour.ExecuteAfter,
             Call((nint)(delegate* unmanaged<nint, void>)&OnSendDeath, ["mov rcx, r14"]));
+        // Knockback taken: after the effect call, the player is in RBX (ESI on 32-bit)
+        Hook(hooks, "Hook_SendKnockback", AsmHookBehaviour.ExecuteAfter,
+            Call((nint)(delegate* unmanaged<nint, void>)&OnSendKnockback, [$"mov rcx, {SavedRbx}"]));
     }
 
     private static void Hook(IReloadedHooks? hooks, string site, AsmHookBehaviour behaviour, string[] asm)
@@ -364,6 +367,9 @@ internal static unsafe class HooksX64
 
     [UnmanagedCallersOnly]
     private static void OnSendDeath(nint player) { try { First(); Game.HandleSendPlayerDeath((nuint)player); } catch (Exception ex) { Error(ex); } }
+
+    [UnmanagedCallersOnly]
+    private static void OnSendKnockback(nint player) { try { First(); Game.HandleSendPlayerKnockback((nuint)player); } catch (Exception ex) { Error(ex); } }
 
     [UnmanagedCallersOnly]
     private static void OnInterruptedMessage(int timerAlreadyReset)
