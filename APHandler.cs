@@ -217,7 +217,7 @@ public class ArchipelagoHandler
                 }
             }
 
-            if (Mod.GameInstance != null && prevInShop && itemID != 699 && (itemID < 800 || itemID > 803))
+            if (Mod.GameInstance != null && prevInShop && (itemID < 750 || itemID > 753) && (itemID < 800 || itemID > 803))
             {
                 // Token or red brick purchasable
                 if ((itemID >= 900 && itemID <= 935) || (itemID >= 213 && itemID <= 425))
@@ -227,7 +227,7 @@ public class ArchipelagoHandler
                 return;
             }
             // If in level select, we give them any item but purple stud
-            if (Mod.GameInstance != null && prevInLevelSelect && itemID != 699 && (itemID < 800 || itemID > 803))
+            if (Mod.GameInstance != null && prevInLevelSelect && (itemID < 750 || itemID > 753) && (itemID < 800 || itemID > 803))
             {
                 Game.ManageItem(itemID);
                 return;
@@ -248,7 +248,7 @@ public class ArchipelagoHandler
                     return;
                 }
                 // Handle Purple Studs
-                if (itemID == 699)
+                if (itemID >= 750 && itemID <= 753)
                 {
                     HubHandler.HandleSaveFileItems(itemID, false);
                     return;
@@ -261,7 +261,7 @@ public class ArchipelagoHandler
                 }
             }
             // Handle Purple Stud or Trap if player isn't controllable (could be in the menu or loading screen)
-            if ((!Game.IsPlayerControllable() || Mod.GameInstance!.Player1 == null) && (itemID == 699 || (itemID >= 800 && itemID <= 803)))
+            if ((!Game.IsPlayerControllable() || Mod.GameInstance!.Player1 == null) && ((itemID >= 750 && itemID <= 753) || (itemID >= 800 && itemID <= 803)))
             {
                 EnqueueItem(itemID);
                 return;
@@ -359,7 +359,7 @@ public class ArchipelagoHandler
                     if (_queuedItems.TryDequeue(out itemId))
                     {
                         // Console.WriteLine($"Handling queued item with game ID {itemId}");
-                        if (itemId == 699)
+                        if (itemId >= 750 && itemId <= 753)
                         {
                             HubHandler.HandleSaveFileItems((int)itemId, false);
                             continue;

@@ -392,6 +392,15 @@ public class HubHandler
             ushort offset = (ushort)(itemID - 800);
             address += offset;
         }
+        int studDenomination = itemID switch
+        {
+            750 => 10,
+            751 => 100,
+            752 => 1000,
+            753 => 10000,
+            _ => 0
+        };
+
         // Game.PrintToLog($"Address: 0x{(nuint)address:X}");
         // Game.PrintToLog($"Stud Total address 0x{(nuint)StudTotalBaseAddress:X}");
         // Game.PrintToLog($"Item Count: {itemCount}");
@@ -407,7 +416,7 @@ public class HubHandler
 
             if (!isTrap)
             {
-                *StudTotalBaseAddress += 10000;
+                *StudTotalBaseAddress += studDenomination;
             }
             else
             {

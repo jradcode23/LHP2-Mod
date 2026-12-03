@@ -380,7 +380,6 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
             if (studsLost == 0 || worldObj == 0)
                 return;
 
-            // The spawner takes the stud count as one argument: 17 arguments instead of 18
             nint studDropPosition = (nint)(PointerToPlayerStruct + Off.PlayerStudDropPosition);
             int deathValue = *(PointerToPlayerStruct + Off.PlayerDeathValue);
             float playerFloat = *(float*)(PointerToPlayerStruct + Off.PlayerStudDropFloat);
