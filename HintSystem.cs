@@ -310,7 +310,7 @@ public class HintSystem
 
         *pausedTextBaseAddress = UseMagicAsHarryTextAddress;
 
-        var slotData = Mod.LHP2_Archipelago!.SlotDataInstance!;
+        var slotData = Mod.LHP2_AP!.SlotDataInstance!;
         if (slotData == null || slotData.EndGoal < 0 || slotData.NumberOfRequiredCrests < 0 || slotData.NumberOfRequiredHorcruxes < 0 || slotData.NumberOfRequiredLevels < 0)
         {
             Game.PrintToLog("[Pause Menu] Can't check the win con for the player. 1 or more Slot Data values is missing");

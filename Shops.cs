@@ -345,13 +345,13 @@ public class Shops
 
     public static void HandleShopText(int itemSelected)
     {
-        if (Mod.LHP2_Archipelago == null || Mod.LHP2_Archipelago.ScoutedLocations == null)
+        if (Mod.LHP2_AP == null || Mod.LHP2_AP.ScoutedLocations == null)
         {
             return;
         }
 
-        long index = ArchipelagoHandler.gameOffset + itemSelected;
-        if (!Mod.LHP2_Archipelago.ScoutedLocations.TryGetValue(index, out ScoutedItemInfo? item) || item == null)
+        long index = APHandler.gameOffset + itemSelected;
+        if (!Mod.LHP2_AP.ScoutedLocations.TryGetValue(index, out ScoutedItemInfo? item) || item == null)
         {
             Game.PrintToLog($"Error retrieving scouted location for ID {itemSelected}: index not found");
             return;

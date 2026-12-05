@@ -728,7 +728,7 @@ public class SpellHandler
         {
             byte* pointer = address + i;
             *pointer = DefaultGlobalSpellMask[i];
-            if (i == 5 && (*y5GhostPtr & (1 << 2)) != 0 && Mod.LHP2_Archipelago!.IsLocationChecked(1007))
+            if (i == 5 && (*y5GhostPtr & (1 << 2)) != 0 && Mod.LHP2_AP!.IsLocationChecked(1007))
             {
                 // Unlocks DADA. We specially update this here because it will make you time travel the first time loading if not
                 *pointer |= 1 << 6;
@@ -863,7 +863,7 @@ public class SpellHandler
 
     public static unsafe ulong CheckHermBagUnlock64()
     {
-        int bagUnlocked = Mod.LHP2_Archipelago!.CountItemsReceivedWithId(1026);
+        int bagUnlocked = Mod.LHP2_AP!.CountItemsReceivedWithId(1026);
         if (bagUnlocked == 0)
         {
             LockActiveSpell(51);
@@ -882,7 +882,7 @@ public class SpellHandler
         byte* spellArray0 = GetActiveSpellPointer(true);
 
         // The first time you complete Deluminator Lesson, the game will give hermione bag active spell (probably to complete lesson). This code is to check if AP has received the item and then if not, lock it again.
-        int bagUnlocked = Mod.LHP2_Archipelago!.CountItemsReceivedWithId(1026);
+        int bagUnlocked = Mod.LHP2_AP!.CountItemsReceivedWithId(1026);
         if (bagUnlocked == 0)
         {
             LockActiveSpell(51);
@@ -930,7 +930,7 @@ public class SpellHandler
     {
         byte* y5GhostPtr = HubHandler.GhostPathBaseAddress + 0x20;
         int value = eax;
-        if (Mod.LHP2_Archipelago!.CountItemsReceivedWithId(1000) == 0 || !Mod.LHP2_Archipelago!.IsLocationChecked(1007) || (*y5GhostPtr & (1 << 2)) == 0)
+        if (Mod.LHP2_AP!.CountItemsReceivedWithId(1000) == 0 || !Mod.LHP2_AP!.IsLocationChecked(1007) || (*y5GhostPtr & (1 << 2)) == 0)
         {
             value &= ~(1 << 26);
         }
@@ -966,7 +966,7 @@ public class SpellHandler
         switch (map)
         {
             // DADA Banned Lesson
-            case 301 when !Mod.LHP2_Archipelago!.IsLocationChecked(1007) || (*y5GhostPtr & (1 << 2)) == 0:
+            case 301 when !Mod.LHP2_AP!.IsLocationChecked(1007) || (*y5GhostPtr & (1 << 2)) == 0:
                 LockGlobalSpell(46); // Ensure lesson can be beaten since game doesn't like when you already have it
                 break;
             case 301:
@@ -976,19 +976,19 @@ public class SpellHandler
                 UnlockGlobalSpell(28); // Unlock Focus since the game likes to constantly unlock it if you renter this map
                 break;
             // Thestral Flying Lesson
-            case 295 when !Mod.LHP2_Archipelago!.IsLocationChecked(1008) || (*y5GhostPtr & (1 << 3)) == 0:
+            case 295 when !Mod.LHP2_AP!.IsLocationChecked(1008) || (*y5GhostPtr & (1 << 3)) == 0:
                 LockGlobalSpell(43); // Flying the thestral during the lesson can cause issues
                 break;
             // Aguamenti Lesson
-            case 195 when !Mod.LHP2_Archipelago!.IsLocationChecked(1020) || (*y6GhostPtr & (1 << 7)) == 0:
+            case 195 when !Mod.LHP2_AP!.IsLocationChecked(1020) || (*y6GhostPtr & (1 << 7)) == 0:
                 LockGlobalSpell(27); // Ensure lesson can be beaten since game doesn't like when you already have it
                 break;
             // Reducto Lesson
-            case 196 when !Mod.LHP2_Archipelago!.IsLocationChecked(1021) || (*y6GhostPtr2 & (1 << 1)) == 0:
+            case 196 when !Mod.LHP2_AP!.IsLocationChecked(1021) || (*y6GhostPtr2 & (1 << 1)) == 0:
                 LockGlobalSpell(30); // Ensure lesson can be beaten since game doesn't like when you already have it
                 break;
             // Draught Lesson
-            case 197 when !Mod.LHP2_Archipelago!.IsLocationChecked(1018) || (*y6GhostPtr & (1 << 4)) == 0:
+            case 197 when !Mod.LHP2_AP!.IsLocationChecked(1018) || (*y6GhostPtr & (1 << 4)) == 0:
                 // Due to the order of operations, if this variable isn't set, the game thinks that you aren't the lesson if you enter with draught so the cauldron is closed if we lock the spell.
                 // We need to do this or the cutscene can play way later than intended
                 int* lessonVariable = (int*)Addr.LessonVariable;
@@ -1008,16 +1008,16 @@ public class SpellHandler
                 LockActiveSpell(51); // Lock Bag cause SIP doesn't work until Y7
                 break;
             // London when Apparition is supposed to be unlocked
-            case 103 when !Mod.LHP2_Archipelago!.IsLocationChecked(1027) || (*y7GhostPtr & (1 << 2)) == 0:
+            case 103 when !Mod.LHP2_AP!.IsLocationChecked(1027) || (*y7GhostPtr & (1 << 2)) == 0:
                 UnlockGlobalSpell(45); // Unlock Apparition since the game doesn't like when you already have it
                 break;
             // Delum & Herm Bag
             case 166:
-                if (!Mod.LHP2_Archipelago!.IsLocationChecked(1001)) // Delum
+                if (!Mod.LHP2_AP!.IsLocationChecked(1001)) // Delum
                 {
                     LockGlobalSpell(26);
                 }
-                if (!Mod.LHP2_Archipelago!.IsLocationChecked(1025)) // Herm Bag
+                if (!Mod.LHP2_AP!.IsLocationChecked(1025)) // Herm Bag
                 {
                     LockGlobalSpell(51);
                 }

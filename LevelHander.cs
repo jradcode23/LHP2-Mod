@@ -196,7 +196,7 @@ public class LevelHandler
         }
     }
 
-    private static readonly int[] HintLevels = [1022, 456, 463, 468, 471, 464, 472]; //ordered based on the horcrux ID
+    private static readonly int[] LocationsToCreateHints = [1022, 456, 463, 468, 471, 464, 472]; //ordered based on the horcrux ID
     private static readonly string[] HorcruxNames = [
         "Horcrux: Tom Riddle's Diary",
         "Horcrux: Gaunt Family Ring",
@@ -207,16 +207,16 @@ public class LevelHandler
         "Horcrux: Harry",
         ];
 
-    public static void CheckEndOfLevelHint(int? levelID)
+    public static void CheckEndOfLevelHint(int? locationCheckedID)
     {
-        if (levelID is not int id)
+        if (locationCheckedID is not int id)
             return;
 
-        int horcruxIndex = Array.IndexOf(HintLevels, id);
+        int horcruxIndex = Array.IndexOf(LocationsToCreateHints, id);
         if (horcruxIndex >= 0)
         {
             string horcruxName = HorcruxNames[horcruxIndex];
-            var slotData = Mod.LHP2_Archipelago?.SlotDataInstance;
+            var slotData = Mod.LHP2_AP?.SlotDataInstance;
             if (slotData is null)
             {
                 Game.PrintToLog("Cannot create Horcrux hint: slot data is unavailable.");
@@ -230,7 +230,7 @@ public class LevelHandler
             }
 
             Game.PrintToLog($"horcruxIndex is: {horcruxIndex}. horcruxName is: {horcruxName}. player ID is: {location.Player}. location ID is: {location.ID}");
-            Mod.LHP2_Archipelago!.CreateHint(location.Player, [location.ID]);
+            Mod.LHP2_AP!.CreateHint(location.Player, [location.ID]);
         }
     }
 
@@ -248,7 +248,7 @@ public class LevelHandler
     {
         byte* y5GhostPtr2 = HubHandler.GhostPathBaseAddress + 0x21;
         // Game doesn't open WW Courtyard if these two bits are completed so plan is to handle them once map changes after the fact
-        bool locationChecked = Mod.LHP2_Archipelago!.IsLocationChecked(1014); // AP location for WWW Lesson
+        bool locationChecked = Mod.LHP2_AP!.IsLocationChecked(1014); // AP location for WWW Lesson
         bool bitSet1 = (*y5GhostPtr2 & (1 << 4)) != 0; // WWW Lesson completed - onto A Giant Virtuoso. This should be on when the Main Corridor Map loads for the loading zone to open
         bool bitSet2 = (*y5GhostPtr2 & (1 << 5)) == 0; // A Giant Virtuoso Complete, onto A Veiled Threat
 
@@ -282,9 +282,9 @@ public class LevelHandler
             // Menu
             case 402:
                 HubHandler.UpdateDarkTimesMap();
-                if (ArchipelagoHandler.IsConnected)
+                if (Mod.LHP2_AP!.IsConnected)
                 {
-                    ArchipelagoHandler.UpdateNewGameText();
+                    APHandler.UpdateNewGameText();
                 }
                 else
                 {

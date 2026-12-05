@@ -4,7 +4,6 @@ using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Helpers;
 using Archipelago.MultiClient.Net.MessageLog.Messages;
 using Archipelago.MultiClient.Net.Packets;
-using System.Diagnostics.CodeAnalysis;
 using Archipelago.MultiClient.Net.Models;
 using LHP2_Archi_Mod.Configuration;
 using Newtonsoft.Json.Linq;
@@ -14,41 +13,32 @@ namespace LHP2_Archi_Mod;
 
 // Thank you Sonic Heros AP Devs for being the implementation example
 
-public class ArchipelagoHandler
+public class APHandler(string server, int port, string slot, string password)
 {
     private const string GAME_NAME = "Lego Harry Potter 5-7";
     private ArchipelagoSession? _session;
     public ArchipelagoSession Session => _session ?? throw new InvalidOperationException("Session has not been initialized.");
     private LoginSuccessful? _loginSuccessful;
     public SlotData? SlotDataInstance;
-    public static DateTime LastDeathLinkPacketTime = DateTime.UtcNow;
-    public static DateTime LastKnockbackLinkPacketTime = DateTime.UtcNow;
-    private string Server { get; set; }
-    private int Port { get; set; }
-    private string Slot { get; set; }
+    private static DateTime LastDeathLinkPacketTime = DateTime.UtcNow;
+    private static DateTime LastKnockbackLinkPacketTime = DateTime.UtcNow;
+    private string Server { get; set; } = server;
+    private int Port { get; set; } = port;
+    private string Slot { get; set; } = slot;
     private string? Seed { get; set; }
-    private string Password { get; set; }
+    private string Password { get; set; } = password;
     public Dictionary<long, ScoutedItemInfo>? ScoutedLocations { get; private set; }
 
-    public static bool IsConnected;
-    public static bool IsConnecting;
+    public bool IsConnected;
+    public bool IsConnecting;
     public const int gameOffset = 400000;
-    public static bool IsHooked;
+    private static bool IsHooked;
 
     private Thread? _locationsThread;
     private Thread? _hintThread;
     private Thread? _queuedItemsThread;
 
-    public ArchipelagoHandler(string server, int port, string slot, string password)
-    {
-        Server = server;
-        Port = port;
-        Slot = slot;
-        Password = password;
-        CreateSession();
-    }
-
-    [MemberNotNull(nameof(_session))]
+    // This function creates the session and assigns our functions to the different session helpers 
     private void CreateSession()
     {
         _session = ArchipelagoSessionFactory.CreateSession(Server, Port);
@@ -59,6 +49,7 @@ public class ArchipelagoHandler
         _session.Items.ItemReceived += ItemReceived;
     }
 
+    // This function runs adjusts our variables to wether we are connected or not, creates the session, and runs our connect function.
     public void InitConnect()
     {
         IsConnecting = true;
@@ -67,7 +58,7 @@ public class ArchipelagoHandler
         IsConnecting = false;
     }
 
-    // Tells the game what we want done when the connection is closed
+    // Tells the game what we want done when the connection socket is closed
     private void OnSocketClosed(string reason = "")
     {
         Game.PrintToLog($"Connection closed ({reason}) Attempting reconnect...");
@@ -83,41 +74,41 @@ public class ArchipelagoHandler
         Disconnect();
     }
 
-
     // Something went wrong or we need to properly disconnect from the server. Cleanup and re null our session
     public void Disconnect()
     {
         Game.PrintToLog("Disconnected from server and attempting to reconnect. If you close the application, checks will not be sent.");
         _ = _session?.Socket.DisconnectAsync();
         _session = null;
+        _loginSuccessful = null;
         IsConnected = false;
     }
 
-    // Attempts to connect to the server
+    // Attempts to connect to the server and runs our initial checks once connecting
     private bool Connect()
     {
         LoginResult result;
 
         try
         {
-            // Check to see if Game/Menu is loaded before trying to connect, we do this to mitigate impact of null values and the game changing things later.
+            // Check to see if Game/Menu is loaded before trying to connect
+            // We do this to mitigate impact of null pointers while the game is loading and so the game doesn't change things while loading.
             Game.IsGameLoaded();
+
+            // Overwrite the New Game Text to indicate that it is connecting
             HintSystem.UpdateConnectionStatusText("Connecting. Please wait");
             Seed = Session.ConnectAsync()?.Result?.SeedName;
             Game.PrintToLog(Seed + Slot);
 
-            string deathLink = Mod.Configuration?.ArchipelagoOptions.DeathLink == Config.DeathLinkTag.On ? "DeathLink" : string.Empty;
-            string knockbackLink = Mod.Configuration?.ArchipelagoOptions.KnockbackLink == Config.KnockbackLinkTag.On ? "KnockbackLink" : string.Empty;
+            // Determine what tags the player is playing with
+            string[] tags = CreateTagArray();
 
-            string[] tags = new[] { deathLink, knockbackLink }
-                .Where(tag => !string.IsNullOrEmpty(tag))
-                .ToArray();
-
+            // Attempt to connect
             result = Session.LoginAsync(
                 game: GAME_NAME,
                 name: Slot,
                 itemsHandlingFlags: ItemsHandlingFlags.AllItems,
-                version: new Version(1, 1, 0),
+                version: new Version(1, 2, 0),
                 tags: tags,
                 password: Password
             ).Result;
@@ -128,30 +119,48 @@ public class ArchipelagoHandler
             HintSystem.UpdateConnectionStatusText("Failed To Connect");
         }
 
+        // Run our initial checks if the connection is successful
         if (result.Successful)
         {
             _loginSuccessful = (LoginSuccessful)result;
-            // Sets up slot Data
+
+            // Sets up and prints the slot Data
             SlotDataInstance = new(_loginSuccessful.SlotData);
             SlotDataInstance.PrintData();
-            var locationIDs = BuildLocationIds();
-            var scouting = Session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, locationIDs);
+
+            // We print the item name over the shop purchase. This sends a request to the server to know what is on those locations.
+            var scouting = Session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, BuildLocationIds());
+
+            // This runs our hook setup function and overwrites the New Game text to say that
             HintSystem.UpdateConnectionStatusText("Hooking, Please Wait");
             IsHooked = Mod.InitOnMenu();
+
             // Store our slot name in game to access later
             Mod.GameInstance!.PlayerName = Slot;
-            // Tell DataStorage we are on the menu
+
+            // Initializes the Map ID in Data Storage (402 is main menu).
+            // Does not overwrite an existing value if the player is reconnecting.
             Session.DataStorage[Scope.Slot, "map"].Initialize(402);
             // Initialize the death Count. Does not overwrite an existing value if player is reconnecting
             Session.DataStorage[Scope.Slot, "deathCount"].Initialize(0);
+
+            // This function updates the new game text based on if we were able to connect/hook
             UpdateNewGameText();
+
+            // DLC characters don't exist on the standalone edition. This function sends the checks if the player is playing on the standalone edition, but chose the collection edition in the YAML
             CharacterHandler.ReleaseDLCPurchasesOnLegacy();
+
+            // This function ensures that our threads are created and doesn't re-create them on reconnect
             EnsureBackgroundThreads();
+
+            // Store the results of our location scout once hearing back from the server.
             scouting.Wait();
             ScoutedLocations = scouting.Result;
-            //resync here
+
             return true;
         }
+
+        // If we can't connect, print the reason for failure
         var failure = (LoginFailure)result;
         var errorMessage = $"Failed to Connect to {Server}:{Port} as {Slot}";
         errorMessage = failure.Errors.Aggregate(errorMessage, (current, error) => current + $"\n    {error}");
@@ -161,11 +170,29 @@ public class ArchipelagoHandler
         return false;
     }
 
-    // This is a helper function that compares the APWorld and Mod Versions. If they don't agree, they will print the versions over the New Game Text
+    // This function is used to create the string[] that is communicated to the AP server
+    // These tags indicate what links the player is playing with.
+    public static string[] CreateTagArray()
+    {
+        string deathLink = Mod.Configuration?.ArchipelagoOptions.DeathLink == Config.DeathLinkTag.On ? "DeathLink" : string.Empty;
+        string knockbackLink = Mod.Configuration?.ArchipelagoOptions.KnockbackLink == Config.KnockbackLinkTag.On ? "KnockbackLink" : string.Empty;
+
+        string[] tags = [.. new[] { deathLink, knockbackLink }.Where(tag => !string.IsNullOrEmpty(tag))];
+
+        return tags;
+    }
+
+    // This function Updates the New Game Text to display the final status
+    // It compares the APWorld and Mod Versions as well as determines if we hooked properly
     public static void UpdateNewGameText()
     {
-        int APWorld = Mod.LHP2_Archipelago!.SlotDataInstance!.APWorldVersion;
+        // Read the APWorld version in slot data
+        int APWorld = Mod.LHP2_AP!.SlotDataInstance!.APWorldVersion;
+
+        // Read whether hooks are set up.
         bool isHooked = IsHooked;
+
+        // Compare results and print over the new game text
         bool versionAgree = Mod.ModVersion == APWorld;
         if (isHooked && versionAgree)
         {
@@ -183,6 +210,7 @@ public class ArchipelagoHandler
     }
 
     // Function to build an array of all location IDs in the game for scouting purposes. 
+    // Used for printing over shop text.
     private static long[] BuildLocationIds()
     {
         var ids = new List<long>();
@@ -190,133 +218,135 @@ public class ArchipelagoHandler
         return [.. ids];
     }
 
+    // This function creates a hint on the server.
+    // In Horcrux win, we give the player Horcrux hints once they complete certain levels/lessons
     public void CreateHint(int player, long[] hintLocationID)
     {
         Session.Hints.CreateHints(player, locationIds: hintLocationID);
     }
 
-    /* Tells archi want we want to do when an item is received. 
-    Majority of items besides the groupings in this function are given to the player when they sync up with the item/location container. 
+    /* 
+    Tells archi want we want to do when an item is received. 
+    Majority of items besides the groupings in this function are given to the player when they sync up with the item/location collections. 
     However, there are a few we want the player to have instantaneously so we handle those instances here.
     */
     private void ItemReceived(ReceivedItemsHelper helper)
     {
         while (helper.Any())
         {
+            // Get the item and convert it from Server ID to shortened ID (we have a 400000 offset)
             var item = helper.DequeueItem();
             int itemID = (int)item.ItemId - gameOffset;
-            bool prevInShop = false, prevInLevelSelect = false;
+            bool prevInShop = false, prevInLevelSelect = false, prevInMenu = false;
 
-            // Verify if the player is in a shop or in the level selector since we give them certain items instantly if they are
-            if (Mod.GameInstance != null)
+            if (Mod.GameInstance == null)
             {
-                lock (Mod.GameInstance.StateLock)
-                {
-                    prevInShop = Mod.GameInstance.PrevInShop;
-                    prevInLevelSelect = Mod.GameInstance.PrevInLevelSelect;
-                }
+                Game.PrintToLog("Can't Handle Item. Game Instance is null");
+                continue;
             }
 
-            if (Mod.GameInstance != null && prevInShop && (itemID < 750 || itemID > 753) && (itemID < 800 || itemID > 803))
+            // Check whether is the item is a trap or stud
+            bool isTrap = IsTrapID(itemID);
+            bool isStud = IsStudID(itemID);
+
+            // Verify if the player is in a shop or in the level selector since we give them certain items instantly
+            lock (Mod.GameInstance.StateLock)
             {
-                // Token or red brick purchasable
+                prevInShop = Mod.GameInstance.PrevInShop;
+                prevInLevelSelect = Mod.GameInstance.PrevInLevelSelect;
+                prevInMenu = Mod.GameInstance.PrevInMenu;
+            }
+
+            // If the player is in a shop & the item isn't a stud or trap
+            if (prevInShop && !isTrap && !isStud)
+            {
+                // We want them to have a character token or red brick purchasable immediately
                 if ((itemID >= 900 && itemID <= 935) || (itemID >= 213 && itemID <= 425))
                 {
                     Game.ManageItem(itemID);
+                    continue;
                 }
-                return;
             }
-            // If in level select, we give them any item but purple stud
-            if (Mod.GameInstance != null && prevInLevelSelect && (itemID < 750 || itemID > 753) && (itemID < 800 || itemID > 803))
+
+            // If in level select, we give them any item but traps & studs
+            if (prevInLevelSelect && !isTrap && !isStud)
             {
                 Game.ManageItem(itemID);
-                return;
+                continue;
             }
-            // If the player is controllable, we give them purple studs, any spells/abilities, and Horcruxes
-            if (Mod.GameInstance != null && Game.IsPlayerControllable() && Mod.GameInstance!.Player1 != null)
+
+            // If is in menu, we give them any item but traps
+            if (prevInMenu && !isTrap)
+            {
+                Game.ManageItem(itemID);
+                continue;
+            }
+
+            // If the player is controllable, we give them studs, any spells/abilities, Traps, and Horcruxes
+            if (Game.IsPlayerControllable() && Mod.GameInstance!.Player1 != null)
             {
                 // Handle Spells/Abilities
                 if (itemID >= Game.SpellPurchOffset)
                 {
+                    // Give Spell to the player
                     Game.ManageItem(itemID);
+
+                    // Get Map ID
                     int mapID;
                     lock (Mod.GameInstance!.MapLock)
                     {
                         mapID = Mod.GameInstance!.MapID;
                     }
+
+                    // Make sure that we didn't give them a spell that they weren't supposed to have on that map
                     SpellHandler.SpellMapLogic(mapID);
-                    return;
+                    continue;
                 }
-                // Handle Purple Studs
-                if (itemID >= 750 && itemID <= 753)
+
+                // Handle Studs
+                if (isStud)
                 {
                     HubHandler.HandleSaveFileItems(itemID, false);
-                    return;
+                    continue;
                 }
+
                 // Handle Trap
-                if (itemID >= 800 && itemID <= 803)
+                if (isTrap)
                 {
                     HubHandler.HandleSaveFileItems(itemID, true);
-                    return;
+                    continue;
                 }
             }
+
             // Handle Purple Stud or Trap if player isn't controllable (could be in the menu or loading screen)
-            if ((!Game.IsPlayerControllable() || Mod.GameInstance!.Player1 == null) && ((itemID >= 750 && itemID <= 753) || (itemID >= 800 && itemID <= 803)))
+            if (isTrap || isStud)
             {
-                EnqueueItem(itemID);
-                return;
+                EnqueueInstantItem(itemID);
+                continue;
             }
         }
     }
 
-    public void EnqueueItem(int itemID)
+    // Helper function to verify if item ID is a trap
+    private static bool IsTrapID(int itemID)
     {
-        _queuedItems.Enqueue(itemID);
+        return itemID >= 800 && itemID <= 803;
     }
 
-    // Once Goal is completed, this function is called
+    // Helper function to verify if item ID is a stud
+    private static bool IsStudID(int itemID)
+    {
+        return itemID >= 750 && itemID <= 753;
+    }
+
+    // Function to mark the player as goaled on the server
     public void Release()
     {
         Session.SetGoalAchieved();
     }
 
-    // This is the function we use to send completed locations. Pass the ID to this function and it will be marked complete.
-    public void CheckLocation(Int64 id)
-    {
-        _locationsToCheck.Enqueue(id + gameOffset);
-    }
-
-    private ConcurrentQueue<Int64> _locationsToCheck = new();
-    private ConcurrentQueue<Int64> _queuedItems = new();
-    private readonly object _locationsLock = new();
-    private readonly object _itemsLock = new();
-
-    // This functions is a separate thread that will tell the server that our player has complete their location checks. Done in a separate thread to keep the game running and not relying on the server.
-    public void RunCheckLocationsFromList()
-    {
-        while (true)
-        {
-            if (_locationsToCheck.TryPeek(out _))
-            {
-                if (IsConnected && _session != null)
-                {
-                    if (_locationsToCheck.TryDequeue(out long locationId))
-                    {
-                        Session.Locations.CompleteLocationChecks(locationId);
-                    }
-                }
-                else
-                {
-                    Thread.Sleep(100);
-                }
-            }
-            else
-            {
-                Thread.Sleep(100);
-            }
-        }
-    }
-
+    // Upon connecting, this function verifies if our threads are alive or will create them
+    // This is used because server drops can happen and we don't want multiple threads created for a disconnect
     private void EnsureBackgroundThreads()
     {
         if (_locationsThread == null || !_locationsThread.IsAlive)
@@ -347,32 +377,30 @@ public class ArchipelagoHandler
         }
     }
 
-    // If there are instantenous items (like purple studs and traps) that we queue up because the player wasn't controllable, this is a separate thread that waits until the player is controllable to pass them the item. 
-    public void HandleQueuedItems()
+    // These are our queues for locations to send to the server and instant items we want the player to be controllable to receive.
+    private readonly ConcurrentQueue<long> _locationsToCheck = new();
+    private readonly ConcurrentQueue<int> _queuedItems = new();
+
+    // This function enqueues locations to be marked completed on the server.
+    public void CheckLocation(long locationID)
+    {
+        _locationsToCheck.Enqueue(locationID + gameOffset);
+    }
+
+    // This functions is a separate thread that will tell the server that our player has complete a location. 
+    // Done in a separate thread to keep the game running and not relying on the server.
+    public void RunCheckLocationsFromList()
     {
         while (true)
         {
-            if (_queuedItems.TryPeek(out var itemId))
+            if (_locationsToCheck.TryPeek(out _))
             {
-                if (Game.IsPlayerControllable() && Mod.GameInstance!.Player1 != null)
+                if (IsConnected && _session != null)
                 {
-                    if (_queuedItems.TryDequeue(out itemId))
+                    if (_locationsToCheck.TryDequeue(out long locationId))
                     {
-                        // Console.WriteLine($"Handling queued item with game ID {itemId}");
-                        if (itemId >= 750 && itemId <= 753)
-                        {
-                            HubHandler.HandleSaveFileItems((int)itemId, false);
-                            continue;
-                        }
-                        if (itemId >= 800 && itemId <= 803)
-                        {
-                            HubHandler.HandleSaveFileItems((int)itemId, true);
-                        }
+                        Session.Locations.CompleteLocationChecks(locationId);
                     }
-                }
-                else
-                {
-                    Thread.Sleep(100);
                 }
             }
             else
@@ -382,12 +410,37 @@ public class ArchipelagoHandler
         }
     }
 
-    // Helper function to verify if a location has already been completed (includes if it was collected by server)
-    public bool IsLocationChecked(Int64 id)
+    // Function to enqueue an item we want the player to be controllable when received
+    public void EnqueueInstantItem(int itemID)
     {
-        lock (_locationsLock)
+        _queuedItems.Enqueue(itemID);
+    }
+
+    // If there are instantenous items (like studs and traps) that we queue up because the player wasn't controllable
+    // This is a separate thread that waits until the player is controllable to give them the item. 
+    public void HandleQueuedItems()
+    {
+        while (true)
         {
-            return Session.Locations.AllLocationsChecked.Contains(id + gameOffset);
+            if (_queuedItems.TryPeek(out var itemID))
+            {
+                if (Game.IsPlayerControllable() && Mod.GameInstance!.Player1 != null)
+                {
+                    if (_queuedItems.TryDequeue(out itemID))
+                    {
+                        if (IsStudID(itemID))
+                        {
+                            HubHandler.HandleSaveFileItems(itemID, false);
+                            continue;
+                        }
+                        if (IsTrapID(itemID))
+                        {
+                            HubHandler.HandleSaveFileItems(itemID, true);
+                        }
+                    }
+                }
+            }
+            Thread.Sleep(100);
         }
     }
 
@@ -396,75 +449,74 @@ public class ArchipelagoHandler
     These following functions take the range of archi IDs as parameters and will update the game state to match whether the item has been received or the location checked.
     */
 
-    // Updates Game state to Items
-    public void UpdateBasedOnItems(Int64 minItemId, Int64 maxItemId)
-    {
-        lock (_itemsLock)
-        {
-            foreach (var item in Session.Items.AllItemsReceived)
-            {
-                // Only process items whose AP item ID falls within the desired range
-                if (item.ItemId - gameOffset < minItemId || item.ItemId - gameOffset > maxItemId)
-                    continue;
 
-                var gameId = item.ItemId - gameOffset;
-                Game.ManageItem((int)gameId);
-            }
+    // This function checks if a location has already been completed (includes if it was collected by server)
+    public bool IsLocationChecked(long locationID)
+    {
+
+        return Session.Locations.AllLocationsChecked.Contains(locationID + gameOffset);
+
+    }
+
+    // Updates Game state/flags to match the items received from the server. 
+    // The parameters are the range of Archi IDs that you want to update
+    public void UpdateBasedOnItems(long minItemId, long maxItemId)
+    {
+        foreach (var item in Session.Items.AllItemsReceived)
+        {
+            // Only process items whose AP item ID falls within the desired range
+            if (item.ItemId - gameOffset < minItemId || item.ItemId - gameOffset > maxItemId)
+                continue;
+
+            var gameId = item.ItemId - gameOffset;
+            Game.ManageItem((int)gameId);
         }
     }
 
-    // Updates Game state to locations
-    public void UpdateBasedOnLocations(Int64 minLocationId, Int64 maxLocationId)
+    // Updates Game state/flags to match the locations sent to the server. 
+    // The parameters are the range of Archi IDs that you want to update
+    public void UpdateBasedOnLocations(long minLocationId, long maxLocationId)
     {
-        lock (_locationsLock)
-        {
-            foreach (var location in Session.Locations.AllLocationsChecked)
-            {
-                // Only handle locations within the desired ID range
-                if (location - gameOffset < minLocationId || location - gameOffset > maxLocationId)
-                    continue;
 
-                var gameId = location - gameOffset;
-                Game.ManageItem((int)gameId);
-            }
+        foreach (var location in Session.Locations.AllLocationsChecked)
+        {
+            // Only process items whose AP item ID falls within the desired range
+            if (location - gameOffset < minLocationId || location - gameOffset > maxLocationId)
+                continue;
+
+            var gameId = location - gameOffset;
+            Game.ManageItem((int)gameId);
         }
+
     }
 
-    // Helper Function to count how many items inbetween a certain archi ID range have been received
-    public int CountItemsCheckedInRange(Int64 start, Int64 end)
+    // This function counts how many items between a certain archi ID range have been received from the server
+    public int CountItemsCheckedInRange(long start, long end)
     {
-        lock (_itemsLock)
-        {
-            var startId = start + gameOffset;
-            var endId = end + gameOffset;
-            return Session.Items.AllItemsReceived.Count(item => item.ItemId >= startId && item.ItemId <= endId);
-        }
+        var startId = start + gameOffset;
+        var endId = end + gameOffset;
+        return Session.Items.AllItemsReceived.Count(item => item.ItemId >= startId && item.ItemId <= endId);
     }
 
-    // Helper Function to count how many items inbetween a certain archi ID range have been received
-    public int CountLocationsCheckedInRange(Int64 start, Int64 end)
+    // This function counts how many locations inbetween a certain archi ID range have been completed on the server
+    public int CountLocationsCheckedInRange(long start, long end)
     {
-        lock (_locationsLock)
-        {
-            var startId = start + gameOffset;
-            var endId = end + gameOffset;
-            // Count checks not sent yet: the win check runs right after a level is reported
-            return Session.Locations.AllLocationsChecked.Concat(_locationsToCheck).Distinct()
-                .Count(location => location >= startId && location <= endId);
-        }
+        var startId = start + gameOffset;
+        var endId = end + gameOffset;
+        // Uses Distinct so that send_location doesn't make someone goal early
+        return Session.Locations.AllLocationsChecked.Concat(_locationsToCheck).Distinct()
+            .Count(location => location >= startId && location <= endId);
     }
 
-    // Helper Function to count how many items with a specific archi ID (i.e. gold brick or purple stud) have been received
-    public int CountItemsReceivedWithId(Int64 gameId)
+    // This function counts how many items with a specific archi ID (i.e. gold brick, trap, or stud) have been received
+    public int CountItemsReceivedWithId(long gameId)
     {
-        lock (_itemsLock)
-        {
-            var targetId = gameId + gameOffset;
-            return Session.Items.AllItemsReceived.Count(item => item.ItemId == targetId);
-        }
+        var targetId = gameId + gameOffset;
+        return Session.Items.AllItemsReceived.Count(item => item.ItemId == targetId);
+
     }
 
-    // Helper Function to handle Messages received from the server
+    // This function is passed to an AP helper and tells it what we want done when we receive a message from the server
     private static void OnMessageReceived(LogMessage message)
     {
         byte itemFlag;
@@ -472,28 +524,28 @@ public class ArchipelagoHandler
         {
             // Implementation for when hint messages are received from the server
             case HintItemSendLogMessage hintMessage:
-                // Currently printing all hint messages in case it breaks something
-                Game.PrintToLog($"Hint Message Received: {hintMessage.ToString() ?? string.Empty}");
+                // // Currently printing all hint messages in case it breaks something
+                // Game.PrintToLog($"Hint Message Received: {hintMessage.ToString() ?? string.Empty}");
                 itemFlag = GetItemFlag(hintMessage.Item);
                 string hntmsg = hintMessage.ToString() ?? string.Empty;
 
                 if (!hintMessage.IsRelatedToActivePlayer)
                 {
-                    Game.PrintToLog("Hint not related to active player, skipping");
+                    // Game.PrintToLog("Hint not related to active player, skipping");
                     return;
                 }
 
                 HintSystem.EnqueueMessage(hntmsg, itemFlag);
                 break;
             case ItemSendLogMessage itemMessage:
-                // Currently printing all Item messages in case it breaks something
-                Game.PrintToLog($"Item Message Received: {itemMessage.ToString() ?? string.Empty}");
+                // // Currently printing all Item messages in case it breaks something
+                // Game.PrintToLog($"Item Message Received: {itemMessage.ToString() ?? string.Empty}");
                 itemFlag = GetItemFlag(itemMessage.Item);
                 string itmmsg = itemMessage.ToString() ?? string.Empty;
 
                 if (!itemMessage.IsRelatedToActivePlayer)
                 {
-                    Game.PrintToLog($"Item not related to active player, skipping");
+                    // Game.PrintToLog($"Item not related to active player, skipping");
                     return;
                 }
 
@@ -503,15 +555,11 @@ public class ArchipelagoHandler
                 HintSystem.EnqueueMessage(goalLogMessage.ToString(), 3);
                 break;
             default:
-                /* 
-                Printing all messages in case it breaks something, but don't think that will be the case.
-                Prints the message type too in case there is something we want to print in the future
-                */
-                Game.PrintToLog($"{message.GetType().Name} Received: {message.ToString() ?? string.Empty}");
+                // Cheat Console messages come across as just normal messsages. So if the message says cheat console, we print it in game.
                 bool isCheatMessage = message.ToString() != null && message.ToString().Contains("Cheat console");
                 if (isCheatMessage)
                 {
-                    HintSystem.EnqueueMessage(message.ToString(), 3); // If we get a cheat console message, we want to print it
+                    HintSystem.EnqueueMessage(message.ToString(), 3);
                 }
                 break;
         }
@@ -520,7 +568,7 @@ public class ArchipelagoHandler
     // Helper function to help determine what type of item (progression/Trap/Filler) was sent/received. Used to determine the in game text color.
     private static byte GetItemFlag(ItemInfo item)
     {
-        Game.PrintToLog($"Item flags are: {item.Flags}");
+        // Game.PrintToLog($"Item flags are: {item.Flags}");
         if ((item.Flags & ItemFlags.Trap) == ItemFlags.Trap)
         {
             return 0; // 0 is Red
@@ -531,8 +579,8 @@ public class ArchipelagoHandler
         }
         if ((item.Flags & ItemFlags.NeverExclude) == ItemFlags.NeverExclude)
         {
-            // The Collection's palette has no index 6 (shows black)
-            return (byte)(Addresses.GameVersion.Is64 ? 1 : 6); // 6 is Dark Blue
+            // The Collection edition doesn't have dark blue (6 in standalone) so we use Green (1)
+            return (byte)(Addresses.GameVersion.Is64 ? 1 : 6);
         }
         if ((item.Flags & ItemFlags.None) == ItemFlags.None)
         {
@@ -548,105 +596,73 @@ public class ArchipelagoHandler
         Session.DataStorage[Scope.Slot, type] = value;
     }
 
-    // This helper function is to read teh value of a variable in Data Storage
+    // This helper function is to read the value of a variable in Data Storage
     // This is currently used to keep track of deaths
     public int GetDataStorageValue(string type)
     {
         return Session.DataStorage[Scope.Slot, type];
     }
 
-    private double LastReceivedDeath = 0;
-    private string LastReceivedDeathSource = string.Empty;
-    private double LastReceivedKnockback = 0;
-    private string LastReceivedKnockSource = string.Empty;
+    // This function is what we use to send a deathlink packet to the server when the player is using deathlink
     public bool SendDeath()
     {
-        if (!IsConnected || _session == null)
-        {
-            Game.PrintToLog("Not connected to Archipelago server. Cannot send DeathLink packet.");
-            return false;
-        }
-
-        BouncePacket packet = new();
-        // The packet time is a UTC Unix timestamp: local time would be off by the time zone
-        var now = DateTime.UtcNow;
-
-        if (now - LastDeathLinkPacketTime < TimeSpan.FromSeconds(1))
-            return true; // Prevent sending too many packets in a short time
-
-        packet.Tags = ["DeathLink"];
-        packet.Data = new Dictionary<string, JToken>
-        {
-            { "time", now.ToUnixTimeStamp() },
-            { "source", Slot },
-            { "cause", $"{Mod.GameInstance!.PlayerName} didn't cast Expelliarmus fast enough" }
-        };
-
-        if (packet.Data.TryGetValue("source", out var sourceObj))
-        {
-            var source = sourceObj?.ToString() ?? "Unknown";
-
-            if (packet.Data.TryGetValue("time", out var timeObj))
-            {
-                var time = timeObj?.ToString() ?? "Unknown";
-                Game.PrintToLog(
-                    $"Sending DeathLink Packet: {source}:: with time: {time}");
-            }
-
-        }
-        _session.Socket.SendPacket(packet);
-        LastDeathLinkPacketTime = now;
-        return true;
+        return SendLinkPacket(
+            "DeathLink",
+            ref LastDeathLinkPacketTime,
+            $"{Mod.GameInstance!.PlayerName} lost the fight to a death eater");
     }
 
+    // This function is what we use to send a Knockback link packet to the server when the player is using knockback link
     public bool SendKnockBack()
     {
-        if (!IsConnected || _session == null)
+        return SendLinkPacket(
+            "KnockbackLink",
+            ref LastKnockbackLinkPacketTime,
+            $"{Mod.GameInstance!.PlayerName} was hit by a curse.",
+            new JObject
+            {
+                ["x"] = 0.0,
+                ["y"] = 1.0,
+                ["z"] = 0.0
+            });
+    }
+
+    private bool SendLinkPacket(string tag, ref DateTime lastPacketTime, string cause, JObject? value = null)
+    {
+        var session = _session;
+        if (!IsConnected || session == null)
         {
-            Game.PrintToLog("Not connected to Archipelago server. Cannot send KnockbackLink packet.");
+            Game.PrintToLog($"Not connected to Archipelago server. Cannot send {tag} packet.");
             return false;
         }
 
-
-        BouncePacket packet = new();
-        // The packet time is a UTC Unix timestamp: local time would be off by the time zone
         var now = DateTime.UtcNow;
+        if (now - lastPacketTime < TimeSpan.FromSeconds(1))
+            return true;
 
-        if (now - LastKnockbackLinkPacketTime < TimeSpan.FromSeconds(1))
-            return true; // Prevent sending too many packets in a short time
-
-        packet.Tags = ["KnockbackLink"];
-        packet.Data = new Dictionary<string, JToken>
+        var timestamp = now.ToUnixTimeStamp();
+        var data = new Dictionary<string, JToken>
         {
-            { "time", now.ToUnixTimeStamp() },
+            { "time", timestamp },
             { "source", Slot },
-            { "cause", $"{Mod.GameInstance!.PlayerName} was hit by a curse." },
-            { "value", new JObject
-                {
-                    ["x"] = 0.0,
-                    ["y"] = 1.0,
-                    ["z"] = 0.0
-                }
-            },
+            { "cause", cause }
+        };
+        if (value is not null)
+            data["value"] = value;
+
+        var packet = new BouncePacket
+        {
+            Tags = [tag],
+            Data = data
         };
 
-        if (packet.Data.TryGetValue("source", out var sourceObj))
-        {
-            var source = sourceObj?.ToString() ?? "Unknown";
-
-            if (packet.Data.TryGetValue("time", out var timeObj))
-            {
-                var time = timeObj?.ToString() ?? "Unknown";
-                Game.PrintToLog(
-                                $"Sending KnockbackLink Packet: {source}:: with time: {time}");
-            }
-
-        }
-        _session.Socket.SendPacket(packet);
-        LastKnockbackLinkPacketTime = now;
+        Game.PrintToLog($"Sending {tag} Packet: {Slot}:: with time: {timestamp}");
+        session.Socket.SendPacket(packet);
+        lastPacketTime = now;
         return true;
     }
 
+    // Passed to the AP helper to tell it what we want it to do when a Packet is received
     private void PacketReceived(ArchipelagoPacketBase packet)
     {
         switch (packet)
@@ -657,9 +673,14 @@ public class ArchipelagoHandler
         }
     }
 
+    // These are our variables to track the Deaths & Knockbacks received
+    private double LastReceivedDeath = 0;
+    private string LastReceivedDeathSource = string.Empty;
+    private double LastReceivedKnockback = 0;
+    private string LastReceivedKnockSource = string.Empty;
+
     private void BouncePacketReceived(BouncePacket packet)
     {
-        // Game.PrintToLog($"Bounce Packet Received. Configuration Death Link: {Mod.Configuration?.ArchipelagoOptions.DeathLink}. Packet Tags: {string.Join(", ", packet.Tags)}");
         if (Mod.Configuration?.ArchipelagoOptions.DeathLink == Config.DeathLinkTag.On)
             ProcessBouncePacket(packet, "DeathLink", ref LastReceivedDeath, ref LastReceivedDeathSource, (source, data) =>
             {
@@ -679,15 +700,19 @@ public class ArchipelagoHandler
             });
     }
 
+    // This function extracts the information from the packet and has several checks to determine if we should
+    // give the player a death or knockback. 
     private static void ProcessBouncePacket(BouncePacket packet, string tag, ref double lastTime, ref string lastSource, Action<string, Dictionary<string, JToken>> handler)
     {
+        // Checks if the packet tag matches the type we are checking for
         if (!packet.Tags.Contains(tag))
             return;
         if (!packet.Data.TryGetValue("source", out var sourceObj))
             return;
         var source = sourceObj?.ToString() ?? "Unknown";
+        // Ignore packets sent by ourselves
         if (source == Mod.GameInstance?.PlayerName)
-            return; // Ignore packets sent by ourselves
+            return;
         if (!packet.Data.TryGetValue("time", out var timeObj) || timeObj is null)
             return;
 
@@ -714,6 +739,8 @@ public class ArchipelagoHandler
         handler(source, packet.Data);
     }
 
+    // This function is used to update our AP tags.
+    // Used when the player updates their reloaded mod configuration (Port/slot/etc.)
     public void UpdateTags(string[] tags)
     {
         if (!IsConnected || _session == null)

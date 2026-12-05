@@ -18,11 +18,11 @@ public class Mod : ModBase // <= Do not Remove.
     // private readonly IMod _owner;
     public static Config? Configuration { get; set; }
     // private readonly IModConfig _modConfig;
-    public static ArchipelagoHandler? LHP2_Archipelago;
+    public static APHandler? LHP2_AP;
     public static Game? GameInstance;
     public static nuint BaseAddress;
     // Mod version to compare with APWorld. Since Slot data comes across as ints, multiplying version by 100
-    public const int ModVersion = 119;
+    public const int ModVersion = 120;
 
     public Mod(ModContext context)
     {
@@ -78,11 +78,11 @@ public class Mod : ModBase // <= Do not Remove.
         {
             while (true)
             {
-                if (!ArchipelagoHandler.IsConnecting && !ArchipelagoHandler.IsConnected)
+                if (!LHP2_AP!.IsConnecting && !LHP2_AP.IsConnected)
                 {
-                    LHP2_Archipelago!.InitConnect();
+                    LHP2_AP!.InitConnect();
                 }
-                Thread.Sleep(2500);
+                Thread.Sleep(5000);
             }
         });
         thread1.Start();
@@ -102,7 +102,7 @@ public class Mod : ModBase // <= Do not Remove.
         {
             Configuration = configuration;
             Logger!.WriteLineAsync($"[LHP2.archipelago.mod] Config Updated: Applying");
-            LHP2_Archipelago!.Disconnect();
+            LHP2_AP!.Disconnect();
             SetUpAP(Configuration.ArchipelagoOptions.Server, Configuration.ArchipelagoOptions.Port, Configuration.ArchipelagoOptions.Slot, Configuration.ArchipelagoOptions.Password);
         }
 
@@ -110,20 +110,16 @@ public class Mod : ModBase // <= Do not Remove.
         {
             Configuration = configuration;
             Logger!.WriteLineAsync($"[LHP2.archipelago.mod] Config Updated: Death Link set to {Configuration.ArchipelagoOptions.DeathLink}, KnockbackLink set to {Configuration.ArchipelagoOptions.KnockbackLink}");
-            string deathLink = Configuration.ArchipelagoOptions.DeathLink == Config.DeathLinkTag.On ? "DeathLink" : string.Empty;
-            string knockbackLink = Configuration.ArchipelagoOptions.KnockbackLink == Config.KnockbackLinkTag.On ? "KnockbackLink" : string.Empty;
 
-            string[] tags = new[] { deathLink, knockbackLink }
-                .Where(tag => !string.IsNullOrEmpty(tag))
-                .ToArray();
-            LHP2_Archipelago?.UpdateTags(tags);
+            string[] tags = APHandler.CreateTagArray();
+            LHP2_AP?.UpdateTags(tags);
         }
 
     }
 
     public static void SetUpAP(string server, int port, string slot, string password)
     {
-        LHP2_Archipelago = new ArchipelagoHandler(server, port, slot, password);
+        LHP2_AP = new APHandler(server, port, slot, password);
         Logger!.WriteLineAsync($"[LHP2.archipelago.mod] Mod Initialized with Server: {server}, Port: {port}, Slot: {slot}");
     }
 

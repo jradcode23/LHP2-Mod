@@ -176,13 +176,13 @@ public class Game
         HubHandler.InitializeGameMaps();
         HubHandler.UpdateDarkTimesMap();
 
-        Shops.SetShopPrices(Mod.LHP2_Archipelago!.SlotDataInstance!.CheaperShops);
+        Shops.SetShopPrices(Mod.LHP2_AP!.SlotDataInstance!.CheaperShops);
         Shops.SetShopPointers();
         SpellHandler.LockBoxes();
 
         Mod.GameInstance!.Player1 = new Player((byte*)Addr.Player1Ptr, 0);
 
-        int deathCount = Mod.LHP2_Archipelago!.GetDataStorageValue("deathCount");
+        int deathCount = Mod.LHP2_AP!.GetDataStorageValue("deathCount");
         PrintToLog($"Setting Death Count: {deathCount}");
         Player.InitiateDeathLinkCount(deathCount);
     }
@@ -955,7 +955,7 @@ public class Game
                 CheckAndReportLocation(1026); // Apparition is unlocked at the end of 7 Harrys
             }
             CheckWinCon();
-            if (Mod.LHP2_Archipelago!.SlotDataInstance!.EndGoal == 0)
+            if (Mod.LHP2_AP!.SlotDataInstance!.EndGoal == 0)
                 LevelHandler.CheckEndOfLevelHint(id);
         }
 
@@ -1018,7 +1018,7 @@ public class Game
     public delegate void RedBrickPurchase(int ecx);
     internal static void OnRedBrickPurchase(int ecx)
     {
-        if (Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleRedBricks == 1)
+        if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks == 1)
         {
             PrintToLog("Red Brick Purchase detected but red brick purchases aren't shuffled, ignoring.");
             return;
@@ -1031,7 +1031,7 @@ public class Game
     public delegate void GoldBrickPurchase(int ebx);
     internal static void OnGoldBrickPurchase(int ebx)
     {
-        if (Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleGoldBrickPurchases < 1)
+        if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleGoldBrickPurchases < 1)
         {
             PrintToLog("Gold Brick Purchase detected but gold brick purchases aren't shuffled, ignoring.");
             return;
@@ -1071,7 +1071,7 @@ public class Game
                 return; // Ignore non purchased spells that are unlocked
             }
 
-            if (itemId < 995 && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleJokeSpells < 1)
+            if (itemId < 995 && Mod.LHP2_AP!.SlotDataInstance!.ShuffleJokeSpells < 1)
             {
                 return; // Ignore joke spells if they aren't shuffled
             }
@@ -1090,7 +1090,7 @@ public class Game
         {
             mapID = Mod.GameInstance!.MapID;
         }
-        if (Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleCharacterTokens == 2)
+        if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens == 2)
         {
             PrintToLog($"Hub Character Token Collected but not shuffled. EAX: 0x{eax:X}, EDX: 0x{edx:X}, Map ID: {mapID}");
             return;
@@ -1122,7 +1122,7 @@ public class Game
             mapID = Mod.GameInstance!.MapID;
         }
         int itemID = CharacterHandler.GetLevelTokenItemID(ebx);
-        if (Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleCharacterTokens == 2)
+        if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens == 2)
         {
             PrintToLog($"Level Character Token Collected but not shuffled. Map ID: {mapID}");
             CharacterHandler.UnlockToken(itemID); // Unlock the token so the player can continue to progress even if they can't save and exit a level.
@@ -1159,7 +1159,7 @@ public class Game
         }
         if (MadamMalkinMapIDs.Contains(mapID) && prevInShop == true) //Make sure Player is in Robe Shop
         {
-            if (Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleCharacterTokens == 1)
+            if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens == 1)
             {
                 PrintToLog("Character Purchase detected but character purchases aren't shuffled, ignoring.");
                 return;
@@ -1235,7 +1235,7 @@ public class Game
         {
             mapID = Mod.GameInstance!.MapID;
         }
-        if (Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleRedBricks == 2)
+        if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks == 2)
         {
             PrintToLog($"Hub RB Collected but not shuffled. Map ID: {mapID}");
             return;
@@ -1343,10 +1343,10 @@ public class Game
         if (value == 402 || prevMapID == 402)
             SpellHandler.ClearCharacterCache();
         bool dlcShop = MadamMalkinMapIDs.Contains(value) && GameVersion.Is64;
-        Mod.LHP2_Archipelago!.UpdateDataStorage("map", dlcShop ? DLCShopTrackerMapOffset + value : value);
+        Mod.LHP2_AP!.UpdateDataStorage("map", dlcShop ? DLCShopTrackerMapOffset + value : value);
         ResetItems();
-        Mod.LHP2_Archipelago!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
-        Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+        Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
+        Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
         LevelHandler.ImplementMapLogic(value);
 
         // Load Red Bricks Enabled if Previous map was 402 (menu)
@@ -1384,7 +1384,7 @@ public class Game
             PrintToLog($"P1 Character Changed, Spell Function ran, EDX: {edx:X}");
             Mod.GameInstance!.CurrentP1CharID = edx;
             SpellHandler.ResetSpells();
-            Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+            Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
             int currentMapID;
             lock (Mod.GameInstance!.MapLock)
             {
@@ -1399,7 +1399,7 @@ public class Game
             PrintToLog($"P2 Character Changed, Spell Function ran, EDX: {edx:X}");
             Mod.GameInstance!.CurrentP2CharID = edx;
             SpellHandler.ResetSpells();
-            Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+            Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
             int currentMapID;
             lock (Mod.GameInstance!.MapLock)
             {
@@ -1432,7 +1432,7 @@ public class Game
             }
             PrintToLog("Level Selector Opened");
             ResetItems();
-            Mod.LHP2_Archipelago!.UpdateBasedOnItems(0, MaxItemID);
+            Mod.LHP2_AP!.UpdateBasedOnItems(0, MaxItemID);
             HubHandler.RestoreLeakyLoadingZones();
         }
 
@@ -1445,32 +1445,32 @@ public class Game
             }
             PrintToLog("Shop Opened");
             ResetItems();
-            Mod.LHP2_Archipelago!.UpdateBasedOnItems(tokenOffset, levelOffset - 25);
-            Mod.LHP2_Archipelago!.UpdateBasedOnLocations(0, tokenOffset - 1);
+            Mod.LHP2_AP!.UpdateBasedOnItems(tokenOffset, levelOffset - 25);
+            Mod.LHP2_AP!.UpdateBasedOnLocations(0, tokenOffset - 1);
             // Show DLC purchases as bought too; on the original game they would unlock stand-ins
             if (GameVersion.Is64)
-                Mod.LHP2_Archipelago!.UpdateBasedOnLocations(CharacterHandler.DLCCharacterOffset, CharacterHandler.DLCCharacterOffset + 9);
-            Mod.LHP2_Archipelago!.UpdateBasedOnItems(RedBrickCollectOffset, RedBrickPurchOffset - 17);
-            Mod.LHP2_Archipelago!.UpdateBasedOnLocations(RedBrickPurchOffset, 1026);
+                Mod.LHP2_AP!.UpdateBasedOnLocations(CharacterHandler.DLCCharacterOffset, CharacterHandler.DLCCharacterOffset + 9);
+            Mod.LHP2_AP!.UpdateBasedOnItems(RedBrickCollectOffset, RedBrickPurchOffset - 17);
+            Mod.LHP2_AP!.UpdateBasedOnLocations(RedBrickPurchOffset, 1026);
 
             // Joke Shop prices are set when save is loaded. So we handle that by changing it upon opening and closing that shop
-            if (JokeShopMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleJokeSpells == 1)
+            if (JokeShopMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleJokeSpells == 1)
             {
-                Shops.SetJokeShopPrices(Mod.LHP2_Archipelago!.SlotDataInstance!.CheaperShops);
+                Shops.SetJokeShopPrices(Mod.LHP2_AP!.SlotDataInstance!.CheaperShops);
                 Shops.UpdateJokeShopPointers();
             }
 
-            if (KnockturnMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleGoldBrickPurchases == 1)
+            if (KnockturnMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleGoldBrickPurchases == 1)
             {
                 Shops.UpdateGoldBrickPointer();
             }
 
-            if (LeakyMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleRedBricks != 1)
+            if (LeakyMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks != 1)
             {
                 Shops.UpdateRedBrickPointers();
             }
 
-            if (MadamMalkinMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleCharacterTokens != 1)
+            if (MadamMalkinMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens != 1)
             {
                 Shops.UpdateCharacterPointers();
             }
@@ -1496,8 +1496,8 @@ public class Game
                 if (Mod.GameInstance!.LevelID >= 1 && Mod.GameInstance!.LevelID <= 4)
                 {
                     ResetItems();
-                    Mod.LHP2_Archipelago!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
-                    Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+                    Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
+                    Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
                     HubHandler.ChangeLeakyLoadingZones(Mod.GameInstance!.LevelID);
                 }
             }
@@ -1515,28 +1515,28 @@ public class Game
                 {
                     ResetItems();
                     SpellHandler.ResetSpells();
-                    Mod.LHP2_Archipelago!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
-                    Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+                    Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
+                    Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
                 }
 
                 // Joke Shop prices are set when save is loaded. So we handle that by changing it upon opening and closing that shop
-                if (JokeShopMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleJokeSpells == 1)
+                if (JokeShopMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleJokeSpells == 1)
                 {
-                    Shops.ReverseJokeShopPriceChanges(Mod.LHP2_Archipelago!.SlotDataInstance!.CheaperShops);
+                    Shops.ReverseJokeShopPriceChanges(Mod.LHP2_AP!.SlotDataInstance!.CheaperShops);
                     Shops.ResetJokeShopPointers();
                 }
 
-                if (KnockturnMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleGoldBrickPurchases == 1)
+                if (KnockturnMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleGoldBrickPurchases == 1)
                 {
                     Shops.ResetGoldBrickPointer();
                 }
 
-                if (LeakyMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleRedBricks != 1)
+                if (LeakyMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks != 1)
                 {
                     Shops.ResetRedBrickPointers();
                 }
 
-                if (MadamMalkinMapIDs.Contains(ShopMapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleCharacterTokens != 1)
+                if (MadamMalkinMapIDs.Contains(ShopMapID) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens != 1)
                 {
                     Shops.ResetCharacterPointers();
                 }
@@ -1584,8 +1584,8 @@ public class Game
                 Mod.GameInstance!.PrevInMenu = true;
             }
             ResetItems();
-            Mod.LHP2_Archipelago!.UpdateBasedOnLocations(0, RedBrickPurchOffset - 1);
-            Mod.LHP2_Archipelago!.UpdateBasedOnItems(RedBrickPurchOffset, MaxItemID);
+            Mod.LHP2_AP!.UpdateBasedOnLocations(0, RedBrickPurchOffset - 1);
+            Mod.LHP2_AP!.UpdateBasedOnItems(RedBrickPurchOffset, MaxItemID);
             HintSystem.UpdateWinConText();
 
             if (Mod.GameInstance!.LevelID == 16)
@@ -1595,7 +1595,7 @@ public class Game
 
             if (Mod.GameInstance!.LevelID == 27) // Flaw in the Plan
             {
-                if (Mod.LHP2_Archipelago!.SlotDataInstance!.EndGoal == 0)
+                if (Mod.LHP2_AP!.SlotDataInstance!.EndGoal == 0)
                 {
                     LevelHandler.LockLevel(LevelHandler.LevelData.TheFlawInThePlan);
                 }
@@ -1609,7 +1609,7 @@ public class Game
                 Mod.GameInstance!.PrevInMenu = true;
             }
             ResetItems();
-            Mod.LHP2_Archipelago!.UpdateBasedOnItems(0, MaxItemID);
+            Mod.LHP2_AP!.UpdateBasedOnItems(0, MaxItemID);
             HubHandler.UpdateGoldBrickCount();
             HintSystem.UpdateWinConText();
             SpellHandler.UnlockAllPassiveSpells();
@@ -1685,8 +1685,8 @@ public class Game
         }
         PrintToLog("Menu Closed");
         ResetItems();
-        Mod.LHP2_Archipelago!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
-        Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+        Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
+        Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
         HintSystem.RestoreWinConText();
         LevelHandler.ImplementMapLogic(mapID);
         SpellHandler.SpellMapLogic(mapID);
@@ -1755,9 +1755,9 @@ public class Game
     {
         PrintToLog("Polyjuice Pot Opened");
         ResetItems();
-        Mod.LHP2_Archipelago!.UpdateBasedOnItems(0, tokenOffset - 1);
-        Mod.LHP2_Archipelago!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
-        Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+        Mod.LHP2_AP!.UpdateBasedOnItems(0, tokenOffset - 1);
+        Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
+        Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
     }
 
     [Function(CallingConventions.Fastcall)]
@@ -1784,8 +1784,8 @@ public class Game
         PrintToLog("Polyjuice Pot Closed");
         Memory.Instance.SafeWrite((nuint)(cauldronBaseAddress + Off.CauldronSelectedItem), [0x00]); // Reset cauldron item selected to 0
         ResetItems();
-        Mod.LHP2_Archipelago!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
-        Mod.LHP2_Archipelago!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
+        Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
+        Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
         LevelHandler.ImplementMapLogic(mapID);
         SpellHandler.SpellMapLogic(mapID);
     }
@@ -1898,7 +1898,7 @@ public class Game
             mapID = Mod.GameInstance!.MapID;
         }
 
-        if (DuelingMapIDs.Contains(mapID) && Mod.LHP2_Archipelago!.SlotDataInstance!.FasterDuels == 1)
+        if (DuelingMapIDs.Contains(mapID) && Mod.LHP2_AP!.SlotDataInstance!.FasterDuels == 1)
         {
             PrintToLog("Dueling Health Set to 1");
             ecx = (ecx & ~(nuint)0xFF) | 1; // only the low byte changes
@@ -1916,19 +1916,19 @@ public class Game
             return;
         }
 
-        if (JokeShopMapIDs.Contains(Mod.GameInstance!.MapID2) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleJokeSpells == 1)
+        if (JokeShopMapIDs.Contains(Mod.GameInstance!.MapID2) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleJokeSpells == 1)
         {
             Shops.HandleShopText(edx + SpellPurchOffset + 1); // Adding 1 to account for the first spell not being used
             return;
         }
 
-        if (KnockturnMapIDs.Contains(Mod.GameInstance!.MapID2) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleGoldBrickPurchases == 1)
+        if (KnockturnMapIDs.Contains(Mod.GameInstance!.MapID2) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleGoldBrickPurchases == 1)
         {
             Shops.HandleShopText(edx + GoldBrickPurchOffset);
             return;
         }
 
-        if (LeakyMapIDs.Contains(Mod.GameInstance!.MapID2) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleRedBricks != 1)
+        if (LeakyMapIDs.Contains(Mod.GameInstance!.MapID2) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks != 1)
         {
             Shops.HandleShopText(edx + RedBrickPurchOffset);
             return;
@@ -1940,7 +1940,7 @@ public class Game
     public delegate void CharacterShopItemSelected(int ebx);
     internal static void OnCharacterShopItemSelected(int ebx)
     {
-        if (MadamMalkinMapIDs.Contains(Mod.GameInstance!.MapID3) && Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleCharacterTokens != 1)
+        if (MadamMalkinMapIDs.Contains(Mod.GameInstance!.MapID3) && Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens != 1)
         {
             int item = CharacterHandler.GetLevelTokenItemID(ebx);
             if (item == -1)
@@ -2087,7 +2087,7 @@ public class Game
         HubHandler.ResetRedBrickUnlock();
         SpellHandler.ResetSpells();
         LevelHandler.ResetLevels();
-        if (Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleCharacterTokens != 2)
+        if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens != 2)
         {
             CharacterHandler.ResetTokens();
         }
@@ -2098,13 +2098,13 @@ public class Game
 
     public static void CheckAndReportLocation(int apID)
     {
-        if (Mod.LHP2_Archipelago!.IsLocationChecked(apID))
+        if (Mod.LHP2_AP!.IsLocationChecked(apID))
         {
             PrintToLog($"Location for AP ID: {apID} already checked");
             return;
         }
         PrintToLog($"Checking location for AP ID: {apID}");
-        Mod.LHP2_Archipelago!.CheckLocation(apID);
+        Mod.LHP2_AP!.CheckLocation(apID);
     }
 
     public const string WinConCode = "WINCON";
@@ -2185,7 +2185,7 @@ public class Game
                 return AnswerTravelCode(entered, mapID, text) ? 1 : 0;
             if (entered != WinConCode)
                 return 0;
-            var slotData = Mod.LHP2_Archipelago!.SlotDataInstance!;
+            var slotData = Mod.LHP2_AP!.SlotDataInstance!;
             if (slotData == null || slotData.EndGoal < 0 || slotData.NumberOfRequiredCrests < 0 || slotData.NumberOfRequiredHorcruxes < 0 || slotData.NumberOfRequiredLevels < 0)
             {
                 PrintToLog("Can't check the win con for the player. 1 or more Slot Data values is missing");
@@ -2224,7 +2224,7 @@ public class Game
     public static void CheckWinCon(bool requested = false)
     {
         // Get Slot data and make sure it isn't null
-        var slotData = Mod.LHP2_Archipelago!.SlotDataInstance!;
+        var slotData = Mod.LHP2_AP!.SlotDataInstance!;
         if (slotData == null || slotData.EndGoal < 0 || slotData.NumberOfRequiredCrests < 0 || slotData.NumberOfRequiredHorcruxes < 0 || slotData.NumberOfRequiredLevels < 0)
         {
             PrintToLog("Can't check the win con for the player. 1 or more Slot Data values is missing");
@@ -2250,7 +2250,7 @@ public class Game
         {
             if (complete)
             {
-                Mod.LHP2_Archipelago!.Release();
+                Mod.LHP2_AP!.Release();
             }
             return;
         }
@@ -2263,7 +2263,7 @@ public class Game
             {
                 if (complete)
                 {
-                    Mod.LHP2_Archipelago!.Release();
+                    Mod.LHP2_AP!.Release();
                 }
             }
         }
@@ -2280,9 +2280,9 @@ public class Game
 
         return endGoal switch
         {
-            0 => Mod.LHP2_Archipelago!.CountItemsCheckedInRange(440, 446), // Horcrux Count
+            0 => Mod.LHP2_AP!.CountItemsCheckedInRange(440, 446), // Horcrux Count
             1 => GetCrestCount(), // Crest Count
-            2 => Mod.LHP2_Archipelago!.CountLocationsCheckedInRange(450, 473), // Levels Beaten Count
+            2 => Mod.LHP2_AP!.CountLocationsCheckedInRange(450, 473), // Levels Beaten Count
             _ => -1
         };
     }
@@ -2298,9 +2298,9 @@ public class Game
 
         return endGoal switch
         {
-            0 => Mod.LHP2_Archipelago!.SlotDataInstance!.NumberOfRequiredHorcruxes,
-            1 => Mod.LHP2_Archipelago!.SlotDataInstance!.NumberOfRequiredCrests,
-            2 => Mod.LHP2_Archipelago!.SlotDataInstance!.NumberOfRequiredLevels,
+            0 => Mod.LHP2_AP!.SlotDataInstance!.NumberOfRequiredHorcruxes,
+            1 => Mod.LHP2_AP!.SlotDataInstance!.NumberOfRequiredCrests,
+            2 => Mod.LHP2_AP!.SlotDataInstance!.NumberOfRequiredLevels,
             _ => -1
         };
     }
@@ -2314,7 +2314,7 @@ public class Game
             bool hasAllHouseCrests = true;
             for (int j = 0; j < 4; j++)
             {
-                if (Mod.LHP2_Archipelago!.CountItemsReceivedWithId(GryfCrestOffset + i + (24 * j)) == 0)
+                if (Mod.LHP2_AP!.CountItemsReceivedWithId(GryfCrestOffset + i + (24 * j)) == 0)
                 {
                     hasAllHouseCrests = false;
                     break;

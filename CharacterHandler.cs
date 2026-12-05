@@ -296,7 +296,7 @@ public class CharacterHandler
     {
         get
         {
-            var slotData = Mod.LHP2_Archipelago?.SlotDataInstance;
+            var slotData = Mod.LHP2_AP?.SlotDataInstance;
             return Addresses.GameVersion.Is64 && slotData?.SeedGameVersion == 1 && slotData.ShuffleCharacterTokens != 1;
         }
     }
@@ -314,7 +314,7 @@ public class CharacterHandler
     {
         get
         {
-            var slotData = Mod.LHP2_Archipelago?.SlotDataInstance;
+            var slotData = Mod.LHP2_AP?.SlotDataInstance;
             return !Addresses.GameVersion.Is64 && slotData?.SeedGameVersion == 1 && slotData.ShuffleCharacterTokens != 1;
         }
     }

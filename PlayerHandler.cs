@@ -463,14 +463,14 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
             if (_isProcessingOutboundDeathLinks)
             {
                 HintSystem.AddInterruptedMessageToFront($"Sending Death. You have caused {id} deaths", 0);
-                Mod.LHP2_Archipelago!.UpdateDataStorage("deathCount", id);
+                Mod.LHP2_AP!.UpdateDataStorage("deathCount", id);
                 return;
             }
 
             _isProcessingOutboundDeathLinks = true;
         }
         HintSystem.AddInterruptedMessageToFront($"Sending Death. You have caused {id} deaths", 0);
-        Mod.LHP2_Archipelago!.UpdateDataStorage("deathCount", id);
+        Mod.LHP2_AP!.UpdateDataStorage("deathCount", id);
         StartBackgroundProcessor(ProcessOutboundDeathLinkQueue, "OutboundDeathLinkProcessor");
     }
 
@@ -519,7 +519,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
                 nextDeath = _outboundDeathLinkQueue.Dequeue();
             }
 
-            if (!Mod.LHP2_Archipelago!.SendDeath())
+            if (!Mod.LHP2_AP!.SendDeath())
             {
                 lock (_outboundDeathLinkQueueLock)
                 {
@@ -548,7 +548,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
                 nextKnockback = _outboundKnockbackLinkQueue.Dequeue();
             }
 
-            if (!Mod.LHP2_Archipelago!.SendKnockBack())
+            if (!Mod.LHP2_AP!.SendKnockBack())
             {
                 lock (_outboundKnockbackLinkQueueLock)
                 {

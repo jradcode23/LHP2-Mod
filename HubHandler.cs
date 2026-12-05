@@ -254,7 +254,7 @@ public class HubHandler
     /// </summary>
     public static unsafe void ResetHub()
     {
-        bool shuffleRedbricks = Mod.LHP2_Archipelago!.SlotDataInstance!.ShuffleRedBricks != 2;
+        bool shuffleRedbricks = Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks != 2;
         foreach (var kvp in hubOffsets)
         {
             byte* ptr = HubBaseAddress + (nuint)kvp.Key;
@@ -367,7 +367,7 @@ public class HubHandler
     public static unsafe void HandleSaveFileItems(int itemID, bool isTrap)
     {
         // Because we switch between game states, verify the count of items we don't want them to receive multiple times
-        int itemCount = Mod.LHP2_Archipelago!.CountItemsReceivedWithId(itemID);
+        int itemCount = Mod.LHP2_AP!.CountItemsReceivedWithId(itemID);
 
         if (itemCount == 0)
         {
@@ -410,7 +410,7 @@ public class HubHandler
         {
             if (Mod.GameInstance!.Player1 == null)
             {
-                Mod.LHP2_Archipelago!.EnqueueItem(itemID);
+                Mod.LHP2_AP!.EnqueueInstantItem(itemID);
                 return;
             }
 
@@ -980,7 +980,7 @@ public class HubHandler
             {
                 case 0x2: // Arrive at Hogwarts Y5
                     *y5GhostPtr |= 1 << 1; // Mark Arrive at Hogwarts Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1006))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1006))
                     {
                         break;
                     }
@@ -988,7 +988,7 @@ public class HubHandler
                     break;
                 case 0x4: // DADA Banned Lesson
                     *y5GhostPtr |= 1 << 2; // Mark DADA Banned Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1007))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1007))
                     {
                         break;
                     }
@@ -1001,7 +1001,7 @@ public class HubHandler
                 case 0x8: // Thestral Forest Lesson
                     *y5GhostPtr |= 1 << 3; // Mark Thestral Forest Complete
                     *y5GhostPtr |= 1 << 4; // Mark Dumbledore's Army Story Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1008))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1008))
                     {
                         break;
                     }
@@ -1010,7 +1010,7 @@ public class HubHandler
                 case 0x20: // Dueling Lesson
                     *y5GhostPtr |= 1 << 5; // Mark Dueling Complete
                     *y5GhostPtr |= 1 << 6; // Mark Focus! Story Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1009))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1009))
                     {
                         break;
                     }
@@ -1019,7 +1019,7 @@ public class HubHandler
                 case 0x80: // Diffindo Lesson
                     *y5GhostPtr |= 1 << 7; // Mark Diffindo Complete
                     *y5GhostPtr2 |= 1 << 0; // Mark Kreacher Discomfort Story Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1010))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1010))
                     {
                         break;
                     }
@@ -1027,7 +1027,7 @@ public class HubHandler
                     break;
                 case 0x200: // Patroneous Lesson
                     *y5GhostPtr2 |= 1 << 1; // Mark Patronus Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1011))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1011))
                     {
                         break;
                     }
@@ -1035,7 +1035,7 @@ public class HubHandler
                     break;
                 case 0x400: // Befriend Grawp Lesson
                     *y5GhostPtr2 |= 1 << 2; // Mark Befriend Grawp
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1012))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1012))
                     {
                         break;
                     }
@@ -1043,7 +1043,7 @@ public class HubHandler
                     break;
                 case 0x800: // Snape's Worst Memory
                     *y5GhostPtr2 |= 1 << 3; // Mark Snape's Worst Memory Story Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1013))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1013))
                     {
                         break;
                     }
@@ -1051,7 +1051,7 @@ public class HubHandler
                     break;
                 case 0x1000: // OWLs Lesson
                     *y5GhostPtr2 |= 1 << 4; // Mark OWLs Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1014))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1014))
                     {
                         break;
                     }
@@ -1073,7 +1073,7 @@ public class HubHandler
             {
                 case 0x4: // Specs Lesson
                     *y6GhostPtr |= 1 << 2; // Mark Specs Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1016))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1016))
                     {
                         break;
                     }
@@ -1081,7 +1081,7 @@ public class HubHandler
                     break;
                 case 0x8: // Arrive at Hogwarts Y6
                     *y6GhostPtr |= 1 << 3; // Mark Arrive at Hogwarts Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1017))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1017))
                     {
                         break;
                     }
@@ -1089,7 +1089,7 @@ public class HubHandler
                     break;
                 case 0x10: // Draught of Living Death Lesson
                     *y6GhostPtr |= 1 << 4; // Mark Draught of Living Death Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1018))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1018))
                     {
                         break;
                     }
@@ -1098,7 +1098,7 @@ public class HubHandler
                 case 0x20: // Dumbledore's First Lesson
                     *y6GhostPtr |= 1 << 5; // Mark Dumbledore's First Lesson Complete
                     *y6GhostPtr |= 1 << 6; // Mark Just Desserts Story Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1019))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1019))
                     {
                         break;
                     }
@@ -1107,7 +1107,7 @@ public class HubHandler
                 case 0x80: // Aguamenti Lesson
                     *y6GhostPtr |= 1 << 7; // Mark Aguamenti Lesson Complete
                     *y6GhostPtr2 |= 1 << 0; // Mark A Not So Merry Christmas Story Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1020))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1020))
                     {
                         break;
                     }
@@ -1115,7 +1115,7 @@ public class HubHandler
                     break;
                 case 0x200: // Reducto Lesson
                     *y6GhostPtr2 |= 1 << 1; // Mark Reducto Lesson Complete
-                    if (Mod.LHP2_Archipelago!.IsLocationChecked(1021))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1021))
                     {
                         break;
                     }
@@ -1126,7 +1126,7 @@ public class HubHandler
                     *y6GhostPtr2 |= 1 << 3; // Mark Love Hurts Story Complete
                     *y6GhostPtr2 |= 1 << 4; // Mark Felix Felicis Story Complete
                     *y6GhostPtr2 |= 1 << 5; // Mark The Horcrux and The Hand Story Complete
-                    if (Mod.LHP2_Archipelago!.SlotDataInstance!.EndGoal == 0)
+                    if (Mod.LHP2_AP!.SlotDataInstance!.EndGoal == 0)
                         LevelHandler.CheckEndOfLevelHint(1022); // Create the horcrux hint
                     Game.CheckAndReportLocation(1022); // Send Dumbledore's Second Lesson
                     Game.CheckAndReportLocation(1023); // Send Y6 Story Complete
@@ -1142,7 +1142,7 @@ public class HubHandler
             if (dx == 4) // Cafe Fight
             {
                 *y7GhostPtr = 254; // Mark all Y7 Ghost Paths as Complete
-                if (Mod.LHP2_Archipelago!.IsLocationChecked(1027))
+                if (Mod.LHP2_AP!.IsLocationChecked(1027))
                 {
                     return;
                 }
@@ -1208,12 +1208,12 @@ public class HubHandler
             AdjustQuad();
         }
         // Adjust Hogsmeade Station if the player enters it and the suitcases are still blocking the exit in other years
-        if (year != 6 && (!Mod.LHP2_Archipelago!.IsLocationChecked(1016) || (*y6GhostPtr & (1 << 2)) == 0))
+        if (year != 6 && (!Mod.LHP2_AP!.IsLocationChecked(1016) || (*y6GhostPtr & (1 << 2)) == 0))
         {
             AdjustHogsStat();
         }
         // Adjust the Y5 Charms loading zone if the player hasn't completed reducto (so they can enter diffindo again if needed)
-        if (year != 6 && (!Mod.LHP2_Archipelago!.IsLocationChecked(1021) || (*y6GhostPtr2 & (1 << 0)) == 0))
+        if (year != 6 && (!Mod.LHP2_AP!.IsLocationChecked(1021) || (*y6GhostPtr2 & (1 << 0)) == 0))
         {
             AdjustClassLobby();
         }
