@@ -356,7 +356,7 @@ public class CharacterHandler
     }
 
     // Returns the offset when searching the ID
-    public static int GetCharacterByteOffset(int id)
+    public static int GetCharacterOffset(int id)
     {
         return characterMap.TryGetValue(id, out var val) ? val : -1;
     }
@@ -370,7 +370,7 @@ public class CharacterHandler
     // Helper Function to unlock a character token, takes archi ID as a parameter
     public static unsafe void UnlockToken(int id)
     {
-        int byteOffset = GetCharacterByteOffset(id) / 8;
+        int byteOffset = GetCharacterOffset(id) / 8;
         int bitOffset = GetCharacterBitOffset(id);
 
         byte* ptr = characterBaseAddress + byteOffset + TokenOffset;
@@ -411,7 +411,7 @@ public class CharacterHandler
     // Helper function to unlock a playable character based on archi ID, takes archi ID as a parameter
     public static unsafe void UnlockCharacter(int id)
     {
-        int byteOffset = GetCharacterByteOffset(id);
+        int byteOffset = GetCharacterOffset(id);
         if (byteOffset == -1)
         {
             Game.PrintToLog($"Can't Unlock Character, unknown archi ID {id}");
@@ -498,5 +498,73 @@ public class CharacterHandler
         int value = (int)byteIndex;
         var kvp = characterMap.FirstOrDefault(k => k.Value == value);
         return kvp.Equals(default(KeyValuePair<int, int>)) ? -1 : kvp.Key;
+    }
+
+    public static unsafe void RemoveExtraFreeplayChars(int levelID)
+    {
+        int[] characterIDs = levelID switch
+        {
+            7 => [189], // Mrs Black in Kreacher Discomforts
+            10 => [30, 40], // Death Eater and Arthur in Out of Retirement
+            18 => [30, 82], // Death Eater and Fenrir in In Grave Danger
+            20 => [82, 40], // Fenrir and Arthur in Lovegood's Lunacy
+            24 => [178], // Scabior in Burning Bridges
+            25 => [0], // Hagrid in Fiendfyre Frenzy
+            27 => [30], // Death Eater in The Flaw in the Plan
+            _ => [],
+        };
+
+        if (characterIDs.Length == 0)
+        {
+            return;
+        }
+
+        ushort* freeplayArray = (ushort*)(Mod.BaseAddress + 0xC5BCA0);
+        const int sectionSize = 0x330 / 2; // Divided by 2 for ushort math
+
+        foreach (int characterID in characterIDs)
+        {
+            if (Mod.LHP2_AP!.CountItemsReceivedWithId(characterID) > 0)
+            {
+                Game.PrintToLog($"Character Unlocked: {characterID}, skipping.");
+                continue;
+            }
+            int characterOffset = GetCharacterOffset(characterID);
+            if (characterOffset == -1)
+            {
+                Game.PrintToLog($"Can't update freeplay array, unknown character ID {characterID}");
+                continue;
+            }
+
+            ushort gameCharacterID = (ushort)(characterOffset + 0x70);
+            Game.PrintToLog($"Character ID to remove: 0x{gameCharacterID:X}");
+            int characterIndex = -1;
+            int terminatorIndex = -1;
+
+            for (int i = 0; i < sectionSize; i++)
+            {
+                ushort currentCharacterID = freeplayArray[i];
+                if (currentCharacterID == ushort.MaxValue)
+                {
+                    terminatorIndex = i;
+                    break;
+                }
+
+                if (currentCharacterID == gameCharacterID && characterIndex == -1)
+                {
+                    characterIndex = i;
+                }
+            }
+
+            if (characterIndex == -1 || terminatorIndex == -1)
+            {
+                continue;
+            }
+
+            for (int i = characterIndex; i < terminatorIndex; i++)
+            {
+                freeplayArray[i] = freeplayArray[i + 2];
+            }
+        }
     }
 }

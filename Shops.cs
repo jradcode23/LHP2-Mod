@@ -80,7 +80,7 @@ public class Shops
     private static unsafe bool TryGetCharacterShopTextPointer(int characterId, out nint* pointer)
     {
         pointer = null;
-        int offset = CharacterHandler.GetCharacterByteOffset(characterId);
+        int offset = CharacterHandler.GetCharacterOffset(characterId);
         if (offset == -1)
         {
             return false;

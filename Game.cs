@@ -1306,6 +1306,10 @@ public class Game
             *p1StudValueToWriteAddress = 0;
             *p2StudValueToWriteAddress = 0;
         }
+        if (value is < 1 or > 4)
+        {
+            CharacterHandler.RemoveExtraFreeplayChars(value);
+        }
     }
 
     [Function([FunctionAttribute.Register.ecx],
