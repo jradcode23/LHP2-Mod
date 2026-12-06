@@ -506,6 +506,7 @@ public class CharacterHandler
         {
             7 => [189], // Mrs Black in Kreacher Discomforts
             10 => [30, 40], // Death Eater and Arthur in Out of Retirement
+            17 => [30], // Death Eater in Magic is Might
             18 => [30, 82], // Death Eater and Fenrir in In Grave Danger
             20 => [82, 40], // Fenrir and Arthur in Lovegood's Lunacy
             24 => [178], // Scabior in Burning Bridges
