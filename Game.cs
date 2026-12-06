@@ -2263,7 +2263,7 @@ public class Game
         if (slotData.EndGoal == 0 && !requested)
         {
             // Check to see if previous level was The Flaw in the Plan
-            if (Mod.GameInstance!.PrevLevelID == 27)
+            if (Mod.GameInstance!.PrevLevelID == 27 || Mod.GameInstance!.LevelID == 27)
             {
                 if (complete)
                 {
