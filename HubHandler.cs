@@ -544,6 +544,19 @@ public class HubHandler
     // The following function is our current implementation of how to time travel & Fast Travel back to Hogwarts.
     public static unsafe void FastTravel(string mapRequested)
     {
+        var loadMapFunction = Mod._hooks!.CreateWrapper<Game.LoadMap>(
+        (nint)(Mod.BaseAddress + 0x4114F0),
+        out nint loadMapAddress
+        );
+
+        if (loadMapFunction == null)
+        {
+            Game.PrintToLog("Can't Load Map, function null");
+            return;
+        }
+        loadMapFunction((nint)(Mod.BaseAddress + 0xAE0C5C), 276, 0);
+        return;
+
         string? blocker = FastTravelBlocker(mapRequested);
         if (blocker != null)
         {

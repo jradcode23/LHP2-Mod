@@ -1837,7 +1837,7 @@ public class Game
         }
 
         // Only run in the Character Customization Room
-        if (LeakyMapIDs.Contains(mapID))
+        // if (LeakyMapIDs.Contains(mapID))
         {
             PrintToLog($"Map Requested is: {mapString}");
 
@@ -1851,11 +1851,11 @@ public class Game
             }
 
         }
-        else
-        {
-            PrintToLog("Please move to the Leaky Cualdron.");
-            return;
-        }
+        // else
+        // {
+        //     PrintToLog("Please move to the Leaky Cualdron.");
+        //     return;
+        // }
     }
 
     [Function(CallingConventions.Fastcall)]
@@ -2061,6 +2061,10 @@ public class Game
     byte cVar2, // Unknown Char - looks to push a constant 0
     int iVar34 // Unknown int - looks to be 0 when called
     );
+
+    // Unknown is probably a bool. It seems to push 0 or 1, but I haven't been able to tell a difference when running it and Ghidra initially only thought there was self & 1 parameter
+    [Function(CallingConventions.MicrosoftThiscall)]
+    public delegate bool LoadMap(IntPtr self, uint mapID, uint unknown);
 
     [Function([FunctionAttribute.Register.edi, FunctionAttribute.Register.ecx],
     FunctionAttribute.Register.edi, FunctionAttribute.StackCleanup.Callee)]
