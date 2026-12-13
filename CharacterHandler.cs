@@ -520,8 +520,12 @@ public class CharacterHandler
             return;
         }
 
-        ushort* freeplayArray = (ushort*)(Mod.BaseAddress + 0xC5BCA0);
-        const int sectionSize = 0x330 / 2; // Divided by 2 for ushort math
+        uint* party = (uint*)Addresses.Addr.FreeplayParty;
+        int* count = (int*)Addresses.Addr.FreeplayPartyCount;
+        if (party == null || count == null)
+        {
+            return;
+        }
 
         foreach (int characterID in characterIDs)
         {
@@ -539,32 +543,21 @@ public class CharacterHandler
 
             ushort gameCharacterID = (ushort)(characterOffset + 0x70);
             Game.PrintToLog($"Character ID to remove: 0x{gameCharacterID:X}");
-            int characterIndex = -1;
-            int terminatorIndex = -1;
 
-            for (int i = 0; i < sectionSize; i++)
+            // Same as the game's own removal (+431340 / +557FA0): shift the records, terminator included
+            int total = *count;
+            for (int i = 0; i < total; i++)
             {
-                ushort currentCharacterID = freeplayArray[i];
-                if (currentCharacterID == ushort.MaxValue)
+                if ((ushort)party[i] != gameCharacterID)
                 {
-                    terminatorIndex = i;
-                    break;
+                    continue;
                 }
-
-                if (currentCharacterID == gameCharacterID && characterIndex == -1)
+                for (int j = i; j < total; j++)
                 {
-                    characterIndex = i;
+                    party[j] = party[j + 1];
                 }
-            }
-
-            if (characterIndex == -1 || terminatorIndex == -1)
-            {
-                continue;
-            }
-
-            for (int i = characterIndex; i < terminatorIndex; i++)
-            {
-                freeplayArray[i] = freeplayArray[i + 2];
+                *count = total - 1;
+                break;
             }
         }
     }
