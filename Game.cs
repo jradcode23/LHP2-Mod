@@ -2012,7 +2012,7 @@ public class Game
                 }
                 if (ebx == *playerBaseAddress)
                 {
-                    PrintToLog($"Send Knockback function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
+                    // PrintToLog($"Send Knockback function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
                     Mod.GameInstance!.Player1!.SendPlayerKnockback();
                 }
             }

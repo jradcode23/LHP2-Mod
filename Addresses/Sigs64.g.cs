@@ -129,6 +129,8 @@ internal static partial class Sigs64
         new(SigKind.Rip, "WarpEvent", 0x1801D70, "48 8D 15 ?? ?? ?? ?? 48 8B CB 49 8B F8 FF 10 33 ED", 0, 3, 7, 0x8, 0),
         new(SigKind.Rip, "MapFlags", 0x19E2180, "4C 8B 0D ?? ?? ?? ?? 4D 85 C9 75 04", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "HubCutscene", 0x19DE838, "48 83 3D ?? ?? ?? ?? 00 74 0A", 0, 3, 8, 0x0, 0),
+        new(SigKind.Rip, "FreeplayParty", 0x19E1DD0, "4C 8D 1D ?? ?? ?? ?? 45 85 C9", 0, 3, 7, 0x0, 0),
+        new(SigKind.Rip, "FreeplayPartyCount", 0x19E1D20, "89 1D ?? ?? ?? ?? 89 44 24 48", 0, 2, 6, 0x0, 0),
         new(SigKind.Code, "JokeShopTable", 0x14D2C48, "53 50 45 4C 4C 5F 53 4C 55 47 55 4C 55 53 00", -24, 0, 0, 0x0, 0),
     ];
 }
