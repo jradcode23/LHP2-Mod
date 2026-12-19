@@ -44,7 +44,7 @@ public class Game
     private const int DLCShopTrackerMapOffset = 10000;
     private static readonly int[] DuelingMapIDs = [44, 73, 137, 157, 207, 223, 309, 324];
     private static readonly int[] FinalLevelMapIDs = [351, 339, 334, 329, 318, 308, 246, 235, 227, 220, 217, 207, 165, 156, 152, 148, 143, 137, 82, 73, 65, 58, 51, 44];
-    private static readonly string[] FastTravelRequests = ["Y5LOND", "Y6LOND", "Y7LOND", "Y8LOND", "Y5FOYE", "Y6FOYE", "Y7FOYE", "Y8FOYE", "Y5QUAD", "Y6QUAD", "Y7QUAD", "Y8QUAD"];
+    private static readonly string[] FastTravelRequests = ["Y5LOND", "Y6LOND", "Y7LOND", "Y8LOND", "Y5FOYE", "Y6FOYE", "Y7FOYE", "Y8FOYE", "Y5QUAD", "Y6QUAD", "Y7QUAD", "Y8QUAD", "Y5GROU", "Y6GROU", "Y7GROU", "Y8GROU", "Y5DIVI", "Y6DIVI", "Y7DIVI", "Y8DIVI", "Y5ROOM", "Y6ROOM", "Y7ROOM", "Y8ROOM", "Y6HOGS", "Y7HOGS", "Y8HOGS"];
     public const int tokenOffset = 213;
     public const int levelOffset = 450;
     public const int SIPOffset = 475;
@@ -1339,7 +1339,7 @@ public class Game
         // When leaving Leaky & staying in Hub, we want to verify what the London ID is still correct
         if (LeakyMapIDs.Contains(prevMapID) && Mod.GameInstance!.LevelID is >= 1 and <= 4)
         {
-            HubHandler.VerifyLondonMapIDs();
+            // HubHandler.VerifyLondonMapIDs();
             HubHandler.ChangeLeakyLoadingZones(Mod.GameInstance!.LevelID);
         }
 
@@ -1836,8 +1836,9 @@ public class Game
             return;
         }
 
-        // Only run in the Character Customization Room
-        // if (LeakyMapIDs.Contains(mapID))
+        // Only run in the hub
+        int levelID = Mod.GameInstance!.LevelID;
+        if (levelID >= 1 && levelID <= 4)
         {
             PrintToLog($"Map Requested is: {mapString}");
 
@@ -1851,11 +1852,11 @@ public class Game
             }
 
         }
-        // else
-        // {
-        //     PrintToLog("Please move to the Leaky Cualdron.");
-        //     return;
-        // }
+        else
+        {
+            PrintToLog("Please return to the hub to fast travel.");
+            return;
+        }
     }
 
     [Function(CallingConventions.Fastcall)]
@@ -2133,30 +2134,33 @@ public class Game
         HintSystem.WriteTextToMemory(message, (nuint)_codeAnswerText);
     }
 
-    private static long _lastTravelRefusal;
+    private static long _lastAnsweredTime;
     private static nint _travelAnswerText;
 
     // Accepted codes get their text on the code screen; refused ones explain why in a message
     private static unsafe bool AnswerTravelCode(string code, int mapID, nint* text)
     {
-        string? refusal = LeakyMapIDs.Contains(mapID)
-            ? HubHandler.FastTravelBlocker(code)
-            : "Travel codes only work in the Leaky Cauldron.";
+        if (_travelAnswerText == 0)
+            _travelAnswerText = System.Runtime.InteropServices.Marshal.AllocHGlobal(256);
+        string? refusal = HubHandler.FastTravelBlocker(code);
         if (refusal != null)
         {
             // Held or repeated confirms ask again: one message until 2 s of quiet
             long now = Environment.TickCount64;
-            if (now - _lastTravelRefusal >= 2000)
-                HintSystem.EnqueueMessage(refusal, 0);
-            _lastTravelRefusal = now;
-            return false;
+            if (now - _lastAnsweredTime <= 2000)
+            {
+                PrintToLog("Refused to print message due to time since request");
+                return false;
+            }
+            _lastAnsweredTime = now;
+            PrintToLog("Not refusing to print");
+            HintSystem.EnqueueMessage(refusal, 0);
+            HintSystem.WriteTextToMemory($"{refusal}.", (nuint)_travelAnswerText);
+            if (text != null)
+                *text = _travelAnswerText;
+            return true;
         }
-        if (_travelAnswerText == 0)
-            _travelAnswerText = System.Runtime.InteropServices.Marshal.AllocHGlobal(256);
-        string destination = HubHandler.FastTravelDestinationName(code);
-        HintSystem.WriteTextToMemory($"{destination}: go through the door to London.", (nuint)_travelAnswerText);
-        if (text != null)
-            *text = _travelAnswerText;
+
         return true;
     }
 

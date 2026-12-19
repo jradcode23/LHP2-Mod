@@ -604,6 +604,18 @@ public class SpellHandler
         byte* p1Ptr = GetActiveSpellPointer(true);
         byte* p2Ptr = GetActiveSpellPointer(false);
 
+        if (p1Ptr == null)
+        {
+            Game.PrintToLog("Can't Lock Spell p1Ptr is null");
+            return;
+        }
+
+        if (p2Ptr == null)
+        {
+            Game.PrintToLog("Can't Lock Spell p2Ptr is null");
+            return;
+        }
+
         p1Ptr += byteOffset;
         p2Ptr += byteOffset;
 

@@ -513,9 +513,20 @@ public class HubHandler
             { "Y6Potions", new Map("Y6Potions", MapField(Y6MapBase, 0x780 + 0x32)) },
             { "Y7Potions", new Map("Y7Potions", MapField(Y7MapBase, 0x780 + 0x32)) },
             { "Y8Potions", new Map("Y8Potions", MapField(Y8MapBase, 0x7D0 + 0x32)) },
+            { "Y5ROR", new Map("Y5ROR", MapField(Y5MapBase, 0x3C0 + 0x32)) },
+            { "Y6ROR", new Map("Y6ROR", MapField(Y6MapBase, 0x3C0 + 0x32)) },
+            { "Y7ROR", new Map("Y7ROR", MapField(Y7MapBase, 0x370 + 0x32)) },
+            { "Y8ROR", new Map("Y8ROR", MapField(Y8MapBase, 0x320 + 0x32)) },
+            { "Y5Divination", new Map("Y5Divination", MapField(Y5MapBase, 0x780 + 0x32)) },
+            { "Y6Divination", new Map("Y6Divination", MapField(Y6MapBase, 0x7D0 + 0x32)) },
+            { "Y7Divination", new Map("Y7Divination", MapField(Y7MapBase, 0x7D0 + 0x32)) },
+            { "Y8Divination", new Map("Y8Divination", MapField(Y8MapBase, 0x820 + 0x32)) },
             { "Y6HogsmeadePath", new Map("Y6HogsmeadePath", MapField(Y6MapBase, 0xF0 + 0x32)) },
             { "Y7HogsmeadePath", new Map("Y7HogsmeadePath", MapField(Y7MapBase, 0xF0 + 0x32)) },
             { "Y8HogsmeadePath", new Map("Y8HogsmeadePath", MapField(Y8MapBase, 0xF0 + 0x32)) },
+            { "Y6Hogsmeade", new Map("Y6Hogsmeade", MapField(Y6MapBase, 0x280 + 0x32)) },
+            { "Y7Hogsmeade", new Map("Y7Hogsmeade", MapField(Y7MapBase, 0x280 + 0x32)) },
+            { "Y8Hogsmeade", new Map("Y8Hogsmeade", MapField(Y8MapBase, 0x280 + 0x32)) },
             { "Y6AstronomyTower", new Map("Y6AstronomyTower", MapField(Y6MapBase, 0x320 + 0x32)) },
             { "Y7AstronomyTower", new Map("Y7AstronomyTower", MapField(Y7MapBase, 0x690 + 0x32)) },
             { "Y8AstronomyTower", new Map("Y8AstronomyTower", MapField(Y8MapBase, 0x6E0 + 0x32)) },
@@ -527,11 +538,12 @@ public class HubHandler
             { "Y8AguaCharms", new Map("Y8AguaCharms", MapField(Y8MapBase, 0x730 + 0x32)) },
             { "Y5DivinationCourtyard", new Map("Y5DivinationCourtyard", MapField(Y5MapBase, 0x820 + 0x32))},
             { "Y5DiagonAlley", new Map("Y5DiagonAlley", MapField(Y5DiagonMapBase, 0x32)) },
-            { "Y5DormLobby", new Map("Y5DormLobby", MapField(Y5MapBase, 0x6E0 + 0x32))},
-            { "Y5HogwartsPath", new Map("Y5HogwartsPath", MapField(Y5MapBase, 0x1E0 + 0x32))},
-            { "Y5Grounds", new Map("Y5Grounds", MapField(Y5MapBase, 0x640 + 0x32))},
-            { "Y6Grounds", new Map("Y6Grounds", MapField(Y6MapBase, 0x5A0 + 0x32))},
-            { "Y7Grounds", new Map("Y7Grounds", MapField(Y7MapBase, 0x550 + 0x32))},
+            { "Y5DormLobby", new Map("Y5DormLobby", MapField(Y5MapBase, 0x6E0 + 0x32)) },
+            { "Y5HogwartsPath", new Map("Y5HogwartsPath", MapField(Y5MapBase, 0x1E0 + 0x32)) },
+            { "Y5Grounds", new Map("Y5Grounds", MapField(Y5MapBase, 0x640 + 0x32)) },
+            { "Y6Grounds", new Map("Y6Grounds", MapField(Y6MapBase, 0x5A0 + 0x32)) },
+            { "Y7Grounds", new Map("Y7Grounds", MapField(Y7MapBase, 0x550 + 0x32)) },
+            { "Y8Grounds", new Map("Y8Grounds", MapField(Y8MapBase, 0x5A0 + 0x32)) },
             { "Y8Quidditch", new Map("Y8Quidditch", MapField(Y8MapBase, 0x500 + 0x32)) },
             { "Y8BlackLake", new Map("Y8BlackLake", MapField(Y8MapBase, 0x4B0 + 0x32)) },
             { "DarkTimes", new Map("DarkTimes", MapField(DarkTimesMapBase, 0x32)) },
@@ -542,20 +554,8 @@ public class HubHandler
     }
 
     // The following function is our current implementation of how to time travel & Fast Travel back to Hogwarts.
-    public static unsafe void FastTravel(string mapRequested)
+    public static void FastTravel(string mapRequested)
     {
-        var loadMapFunction = Mod._hooks!.CreateWrapper<Game.LoadMap>(
-        (nint)(Mod.BaseAddress + 0x4114F0),
-        out nint loadMapAddress
-        );
-
-        if (loadMapFunction == null)
-        {
-            Game.PrintToLog("Can't Load Map, function null");
-            return;
-        }
-        loadMapFunction((nint)(Mod.BaseAddress + 0xAE0C5C), 276, 0);
-        return;
 
         string? blocker = FastTravelBlocker(mapRequested);
         if (blocker != null)
@@ -572,13 +572,6 @@ public class HubHandler
 
         AdjustHubMaps(year);
 
-        Map? currentMap = GetCurrentLondonConstantPtr(Mod.GameInstance!.LevelID);
-        if (currentMap == null)
-        {
-            Game.PrintToLog($"Critical Error cannot fast travel. LevelID is: {Mod.GameInstance!.LevelID}");
-            return;
-        }
-
         Map? destinationMap = TryGetFastTravelMapValue(mapRequested);
         if (destinationMap == null)
         {
@@ -586,25 +579,53 @@ public class HubHandler
             return;
         }
 
-        currentMap.UpdateMap(destinationMap.MapConstant);
-        AdjustLeakyMapConstants(destinationMap.MapConstant, destinationMap.EntranceConstant);
+        LoadNewMap(destinationMap.MapConstant);
+    }
+
+    // This function loads the new map
+    private static void LoadNewMap(uint map)
+    {
+        var loadMapFunction = Mod._hooks!.CreateWrapper<Game.LoadMap>(
+        (nint)(Mod.BaseAddress + 0x4114F0),
+        out nint loadMapAddress
+        );
+
+        if (loadMapFunction == null)
+        {
+            Game.PrintToLog("Can't Load Map, function null");
+            return;
+        }
+        loadMapFunction((nint)(Mod.BaseAddress + 0xAE0C5C), map, 0);
     }
 
     // Why a travel code can't be used yet, or null if it can
     public static unsafe string? FastTravelBlocker(string mapRequested)
     {
+        int levelID = Mod.GameInstance!.LevelID;
+        if (levelID < 1 || levelID > 4)
+        {
+            return "Please return to the hub to fast travel";
+        }
         // The game doesn't really allow you to be in future years if DADA banned isn't completed
         byte* y5GhostPtr = GhostPathBaseAddress + 0x20;
         if ((*y5GhostPtr & (1 << 2)) == 0)
         {
-            return "Complete the DADA Banned lesson before changing years.";
+            return "Complete the DADA Banned lesson before changing years";
         }
 
         byte* y6GhostPtr = GhostPathBaseAddress + 0x34;
-        if ((mapRequested == "Y6QUAD" || mapRequested == "Y6FOYE")
+        if (mapRequested[1] == '6' && mapRequested != "Y6LOND"
             && ((*y6GhostPtr & (1 << 2)) == 0 || (*y6GhostPtr & (1 << 3)) == 0))
         {
-            return "Complete the Spectrespecs lesson and the Y6 Start of Term Feast first.";
+            return "Complete the Y6 Start of Term Feast first";
+        }
+        if (mapRequested.Contains("GROU"))
+        {
+            return Mod.LHP2_AP!.CountItemsReceivedWithId(999) > 0 ? null : "Cannot fast travel here without lumos";
+        }
+        if (mapRequested.Contains("DIVI"))
+        {
+            return Mod.LHP2_AP!.CountItemsReceivedWithId(998) > 0 ? null : "Cannot fast travel here without diffindo";
         }
         return null;
     }
@@ -617,6 +638,10 @@ public class HubHandler
             "LOND" => "London",
             "FOYE" => "Foyer",
             "QUAD" => "Quad",
+            "ROOM" => "Room of Requirement",
+            "GROU" => "Grounds",
+            "DIVI" => "Divination",
+            "HOGS" => "Hogsmeade",
             _ => mapRequested[2..]
         };
         return $"Year {mapRequested[1]} {place}";
@@ -685,6 +710,21 @@ public class HubHandler
             "Y6QUAD" => "Y6Quad",
             "Y7QUAD" => "Y7Quad",
             "Y8QUAD" => "Y8Quad",
+            "Y5GROU" => "Y5Grounds",
+            "Y6GROU" => "Y6Grounds",
+            "Y7GROU" => "Y7Grounds",
+            "Y8GROU" => "Y8Grounds",
+            "Y5ROOM" => "Y5ROR",
+            "Y6ROOM" => "Y6ROR",
+            "Y7ROOM" => "Y7ROR",
+            "Y8ROOM" => "Y8ROR",
+            "Y5DIVI" => "Y5Divination",
+            "Y6DIVI" => "Y6Divination",
+            "Y7DIVI" => "Y7Divination",
+            "Y8DIVI" => "Y8Divination",
+            "Y6HOGS" => "Y6Hogsmeade",
+            "Y7HOGS" => "Y7Hogsmeade",
+            "Y8HOGS" => "Y8Hogsmeade",
             _ => null
         };
 
@@ -758,26 +798,26 @@ public class HubHandler
         TheThiefsDownfall.RestoreMap();
     }
 
-    // This helper function fixes the constants if the player leaves Leaky Cualdron
-    public static void VerifyLondonMapIDs()
-    {
-        Map? Y5 = LookUpMap("Y5London");
-        Map? Y6 = LookUpMap("Y6London");
-        Map? Y7 = LookUpMap("Y7London");
-        Map? Y8 = LookUpMap("Y8London");
+    // // This helper function fixes the constants if the player leaves Leaky Cualdron
+    // public static void VerifyLondonMapIDs()
+    // {
+    //     Map? Y5 = LookUpMap("Y5London");
+    //     Map? Y6 = LookUpMap("Y6London");
+    //     Map? Y7 = LookUpMap("Y7London");
+    //     Map? Y8 = LookUpMap("Y8London");
 
-        if (Y5 == null || Y6 == null || Y7 == null || Y8 == null)
-        {
-            Game.PrintToLog("One of the London Maps is Null. Please alert a dev.");
-            return;
-        }
+    //     if (Y5 == null || Y6 == null || Y7 == null || Y8 == null)
+    //     {
+    //         Game.PrintToLog("One of the London Maps is Null. Please alert a dev.");
+    //         return;
+    //     }
 
-        Y5.RestoreMap();
-        Y6.RestoreMap();
-        Y7.RestoreMap();
-        Y8.RestoreMap();
+    //     Y5.RestoreMap();
+    //     Y6.RestoreMap();
+    //     Y7.RestoreMap();
+    //     Y8.RestoreMap();
 
-    }
+    // }
 
     public static void UpdateDarkTimesMap()
     {
