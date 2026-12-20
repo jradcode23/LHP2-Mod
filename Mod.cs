@@ -115,6 +115,12 @@ public class Mod : ModBase // <= Do not Remove.
             LHP2_AP?.UpdateTags(tags);
         }
 
+        if (Configuration.ArchipelagoOptions.FastTravelOverride != configuration.ArchipelagoOptions.FastTravelOverride)
+        {
+            Configuration = configuration;
+            Logger!.WriteLineAsync($"[LHP2.archipelago.mod] Fast Travel Override updated to: {Configuration.ArchipelagoOptions.FastTravelOverride}");
+        }
+
     }
 
     public static void SetUpAP(string server, int port, string slot, string password)

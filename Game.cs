@@ -407,6 +407,7 @@ public class Game
     private static IReverseWrapper<SendPlayerDeath> _reverseWrapOnSendPlayerDeath = default!;
     private static IReverseWrapper<SendPlayerKnockback> _reverseWrapOnSendPlayerKnockback = default!;
     private static IReverseWrapper<StudCollected> _reverseWrapOnStudCollected = default!;
+    private static IReverseWrapper<CheckCutsceneMap> _reverseWrapOnCheckCutsceneMap = default!; // used to skip the 3 brothers
 
     // Modifying the associated assembly of our game to call our functions
     // TODO: Future proof this from game updates by implementing signature scanning
@@ -929,6 +930,28 @@ public class Game
             "pop edi"
         };
         _asmHooks.Add(hooks.CreateAsmHook(studCollected, (long)(Mod.BaseAddress + 0x3B0AEC), AsmHookBehaviour.ExecuteFirst).Activate());
+
+        string[] checkCutsceneMapHook =
+        {
+            // Push and Pop all Registers except for the EAX register since we need it in our function
+            "use32",
+            "pushfd",
+            "push ebx",
+            "push ecx",
+            "push edx",
+            "push esi",
+            "push edi",
+            "push ebp",
+            $"{hooks.Utilities.GetAbsoluteCallMnemonics(OnCheckCutsceneMap, out _reverseWrapOnCheckCutsceneMap)}",
+            "pop ebp",
+            "pop edi",
+            "pop esi",
+            "pop edx",
+            "pop ecx",
+            "pop ebx",
+            "popfd",
+        };
+        _asmHooks.Add(hooks.CreateAsmHook(checkCutsceneMapHook, (long)(Mod.BaseAddress + 0x480fA9), AsmHookBehaviour.ExecuteFirst).Activate());
 
     }
 
@@ -2083,6 +2106,17 @@ public class Game
         }
 
         return;
+    }
+
+    [Function([FunctionAttribute.Register.eax],
+    FunctionAttribute.Register.eax, FunctionAttribute.StackCleanup.Callee)]
+    public delegate int CheckCutsceneMap(int eax);
+    internal static int OnCheckCutsceneMap(int eax)
+    {
+        Helper.PrintToLog($"EAX: 0x{eax:X}");
+        if (eax == 0x8F) // Map ID for 3 brotheres
+            eax = 0x90; // Change Map ID back to inside Lovegood's 
+        return eax;
     }
 
     private static void ResetItems()

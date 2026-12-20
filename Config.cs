@@ -39,8 +39,8 @@ public class Config : Configurable<Config>
 
     public enum FastTravelOverride
     {
-        on,
-        off
+        On,
+        Off
     }
 
     [DisplayName("AP Connection Options")]
@@ -79,10 +79,10 @@ public class ArchipelagoOptions
     [DefaultValue(Config.KnockbackLinkTag.Off)]
     public Config.KnockbackLinkTag KnockbackLink { get; set; } = Config.KnockbackLinkTag.Off;
 
-    [DisplayName("Override Y7 & Y8 Time Travel")]
+    [DisplayName("Override Y7 & Y8 Time Travel Restriction")]
     [Description("Allows Time Travel to Y7 and Y8 even if you haven't completed Y5 or Y6")]
-    [DefaultValue(Config.FastTravelOverride.off)]
-    public Config.FastTravelOverride FastTravelOverride { get; set; } = Config.FastTravelOverride.off;
+    [DefaultValue(Config.FastTravelOverride.Off)]
+    public Config.FastTravelOverride FastTravelOverride { get; set; } = Config.FastTravelOverride.Off;
 }
 
 /// <summary>
