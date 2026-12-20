@@ -599,7 +599,8 @@ public class HubHandler
         }
 
         // Check if Y5 or Y6 has been completed prior to travelling to Y7 or Y8
-        if (mapRequested[1] == '7' || mapRequested[1] == '8')
+        if ((mapRequested[1] == '7' || mapRequested[1] == '8')
+            && Mod.Configuration?.ArchipelagoOptions.FastTravelOverride == Configuration.Config.FastTravelOverride.off)
         {
             byte* y5GhostPtr2 = y5GhostPtr + 1;
             byte* y6GhostPtr2 = y6GhostPtr + 1;
