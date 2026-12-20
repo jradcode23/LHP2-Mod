@@ -36,8 +36,6 @@ public class HubHandler
     private static unsafe byte* HogwartWarpEntranceBaseAddress => *(byte**)Addr.HogwartsWarpBasePtr;
     private static unsafe byte* SecondPointerWarp => *(byte**)(HogwartWarpEntranceBaseAddress + Off.PtrSize);
 
-
-
     // These are the bit flags that handle the different collectibles stored in the same memory address.
     [Flags]
     public enum BitMask
@@ -575,31 +573,49 @@ public class HubHandler
         loadMapFunction((nint)(Mod.BaseAddress + 0xAE0C5C), map, 0);
     }
 
-    // Why a travel code can't be used yet, or null if it can
+    // This functions returns a string which states why the player can't travel yet.
+    // String will be null if they can
     public static unsafe string? FastTravelBlocker(string mapRequested)
     {
+        // Check if Player is in Hub
         int levelID = Mod.GameInstance!.LevelID;
         if (levelID < 1 || levelID > 4)
         {
             return "Please return to the hub to fast travel";
         }
-        // The game doesn't really allow you to be in future years if DADA banned isn't completed
+
+        // Check if DADA banned is completed (game doesn't like it if not)
         byte* y5GhostPtr = GhostPathBaseAddress + 0x20;
-        if ((*y5GhostPtr & (1 << 2)) == 0)
+        if (Helper.IsBitUnset(y5GhostPtr, 2))
         {
             return "Complete the DADA Banned lesson before changing years";
         }
 
+        // Check if Y6 Feast is complete prior to travelling to Y6 Hogwarts
         byte* y6GhostPtr = GhostPathBaseAddress + 0x34;
-        if (mapRequested[1] == '6' && mapRequested != "Y6LOND"
-            && ((*y6GhostPtr & (1 << 2)) == 0 || (*y6GhostPtr & (1 << 3)) == 0))
+        if (mapRequested[1] == '6' && mapRequested != "Y6LOND" && Helper.IsBitUnset(y6GhostPtr, 3))
         {
             return "Complete the Y6 Start of Term Feast first";
         }
+
+        // Check if Y5 or Y6 has been completed prior to travelling to Y7 or Y8
+        if (mapRequested[1] == '7' || mapRequested[1] == '8')
+        {
+            byte* y5GhostPtr2 = y5GhostPtr + 1;
+            byte* y6GhostPtr2 = y6GhostPtr + 1;
+            bool isY5Complete = Helper.IsBitSet(y5GhostPtr2, 6);
+            bool isY6Complete = Helper.IsBitSet(y6GhostPtr2, 5);
+            if (!isY5Complete && !isY6Complete)
+                return "Finish Y5 or Y6 before traveling to Y7 or Y8";
+        }
+
+        // Check if Lumos has been received prior to travelling to Grounds
         if (mapRequested.Contains("GROU"))
         {
             return Mod.LHP2_AP!.CountItemsReceivedWithId(999) > 0 ? null : "Cannot fast travel here without lumos";
         }
+
+        // Check if Diffindo has been received prior to travelling to Divination
         if (mapRequested.Contains("DIVI"))
         {
             return Mod.LHP2_AP!.CountItemsReceivedWithId(998) > 0 ? null : "Cannot fast travel here without diffindo";
@@ -607,22 +623,22 @@ public class HubHandler
         return null;
     }
 
-    // Shown when a travel code is accepted, e.g. "Y6QUAD" -> "Year 6 Quad"
-    public static string FastTravelDestinationName(string mapRequested)
-    {
-        string place = mapRequested[2..] switch
-        {
-            "LOND" => "London",
-            "FOYE" => "Foyer",
-            "QUAD" => "Quad",
-            "ROOM" => "Room of Requirement",
-            "GROU" => "Grounds",
-            "DIVI" => "Divination",
-            "HOGS" => "Hogsmeade",
-            _ => mapRequested[2..]
-        };
-        return $"Year {mapRequested[1]} {place}";
-    }
+    // // Shown when a travel code is accepted, e.g. "Y6QUAD" -> "Year 6 Quad"
+    // public static string FastTravelDestinationName(string mapRequested)
+    // {
+    //     string place = mapRequested[2..] switch
+    //     {
+    //         "LOND" => "London",
+    //         "FOYE" => "Foyer",
+    //         "QUAD" => "Quad",
+    //         "ROOM" => "Room of Requirement",
+    //         "GROU" => "Grounds",
+    //         "DIVI" => "Divination",
+    //         "HOGS" => "Hogsmeade",
+    //         _ => mapRequested[2..]
+    //     };
+    //     return $"Year {mapRequested[1]} {place}";
+    // }
 
     private static Map? LookUpMap(string mapKey)
     {

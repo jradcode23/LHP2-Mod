@@ -19,6 +19,13 @@ public static class Helper
         return (*address & (1 << bitIndex)) != 0;
     }
 
+    public static unsafe bool IsBitUnset(byte* address, int bitIndex)
+    {
+        if (IsAddressNull(address) || !IsBitIndexValid(bitIndex))
+            return false;
+        return (*address & (1 << bitIndex)) == 0;
+    }
+
     public static unsafe void SetBit(byte* address, int bitIndex)
     {
         if (IsAddressNull(address) || !IsBitIndexValid(bitIndex))
