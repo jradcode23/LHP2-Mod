@@ -1035,7 +1035,9 @@ public class HubHandler
                     break;
                 case 0x4: // DADA Banned Lesson
                     *y5GhostPtr |= 1 << 2; // Mark DADA Banned Complete
-                    if (Mod.LHP2_AP!.IsLocationChecked(1007))
+                    if (Mod.LHP2_AP!.IsLocationChecked(1007) && Mod.LHP2_AP!.IsLocationChecked(995) &&
+                    Mod.LHP2_AP!.IsLocationChecked(996) && Mod.LHP2_AP!.IsLocationChecked(997) &&
+                    Mod.LHP2_AP!.IsLocationChecked(999))
                     {
                         break;
                     }
