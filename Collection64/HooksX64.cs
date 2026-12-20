@@ -26,7 +26,7 @@ internal static unsafe class HooksX64
         if (DefinitionSink != null)
             Console.WriteLine(message);
         else
-            Game.PrintToLog(message);
+            Helper.PrintToLog(message);
     }
 
     // ------------------------------------------------------------------ hook setup
@@ -182,18 +182,18 @@ internal static unsafe class HooksX64
         nuint address = Addr64.Get(site);
         if (address == 0)
         {
-            Game.PrintToLog($"[Hook] {site}: address not found, hook NOT installed.");
+            Helper.PrintToLog($"[Hook] {site}: address not found, hook NOT installed.");
             return;
         }
         try
         {
             var options = new AsmHookOptions { Behaviour = behaviour, PreferRelativeJump = true, MaxOpcodeSize = 5 };
             Game._asmHooks.Add(hooks!.CreateAsmHook(asm, (long)address, options).Activate());
-            Game.PrintToLog($"[Hook] {site} installed at harry2.exe+{address - Mod.BaseAddress:X} ({behaviour}).");
+            Helper.PrintToLog($"[Hook] {site} installed at harry2.exe+{address - Mod.BaseAddress:X} ({behaviour}).");
         }
         catch (Exception ex)
         {
-            Game.PrintToLog($"[Hook] {site}: installation FAILED ({ex.Message}).");
+            Helper.PrintToLog($"[Hook] {site}: installation FAILED ({ex.Message}).");
         }
     }
 
@@ -207,7 +207,7 @@ internal static unsafe class HooksX64
         lock (FirstCallLock)
         {
             if (FirstCallLogged.Add(name))
-                Game.PrintToLog($"[Hook] {name}: first call.");
+                Helper.PrintToLog($"[Hook] {name}: first call.");
         }
     }
 
@@ -229,7 +229,7 @@ internal static unsafe class HooksX64
             ErrorLog[name] = (now, 0);
         }
         string more = suppressed > 0 ? $" ({suppressed} more since the last message)" : "";
-        Game.PrintToLog($"[Hook] {name}: exception {ex.GetType().Name}: {ex.Message}{more}");
+        Helper.PrintToLog($"[Hook] {name}: exception {ex.GetType().Name}: {ex.Message}{more}");
     }
 
     // ------------------------------------------------------------------ callbacks
@@ -354,7 +354,7 @@ internal static unsafe class HooksX64
             if (!_frameLogged)
             {
                 _frameLogged = true; // not First(): it takes a lock, too costly every frame
-                Game.PrintToLog("[Hook] OnFrame: first call.");
+                Helper.PrintToLog("[Hook] OnFrame: first call.");
             }
             FrameMonitor.OnFrame();
             Mod.GameInstance?.Player1?.RunPendingKill64();
@@ -454,7 +454,7 @@ internal static unsafe class HooksX64
             nuint address = Addr64.Get(site);
             if (address == 0)
             {
-                Game.PrintToLog($"[Patch] {site} not found: NOP not applied ({comment}).");
+                Helper.PrintToLog($"[Patch] {site} not found: NOP not applied ({comment}).");
                 continue;
             }
             Memory.Instance.SafeWrite(address, Enumerable.Repeat((byte)0x90, length).ToArray());
@@ -469,9 +469,9 @@ internal static unsafe class HooksX64
         if (green != 0 && *(byte*)(green + 9) == 0xCF)
             Memory.Instance.SafeWrite(green + 9, [0xFF]);
         else
-            Game.PrintToLog("[Patch] Patch_GreenSpells: unexpected bytes, patch not applied.");
+            Helper.PrintToLog("[Patch] Patch_GreenSpells: unexpected bytes, patch not applied.");
 
-        Game.PrintToLog($"[Patch] {Nops.Length} 64-bit NOPs processed.");
+        Helper.PrintToLog($"[Patch] {Nops.Length} 64-bit NOPs processed.");
     }
 
     private static void RewriteTimerReset(string site)
@@ -482,7 +482,7 @@ internal static unsafe class HooksX64
         byte* p = (byte*)a;
         if (p[0] != 0x48 || p[1] != 0xC7 || p[2] != 0x05 || *(uint*)(p + 7) != 0)
         {
-            Game.PrintToLog($"[Patch] {site}: unexpected bytes, patch not applied.");
+            Helper.PrintToLog($"[Patch] {site}: unexpected bytes, patch not applied.");
             return;
         }
         // 8-byte write at the timer becomes a 4-byte write at timer+4

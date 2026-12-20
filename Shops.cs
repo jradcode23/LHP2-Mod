@@ -54,7 +54,7 @@ public class Shops
     {
         if (multiplier < 1 || multiplier > 10)
         {
-            Game.PrintToLog($"Multiplier Amount is: {multiplier} which is invalid. Changing amount to 1.");
+            Helper.PrintToLog($"Multiplier Amount is: {multiplier} which is invalid. Changing amount to 1.");
             return 1;
         }
 
@@ -108,7 +108,7 @@ public class Shops
 
         if (!AreShopBaseAddressesValid())
         {
-            Game.PrintToLog("[ShopPrices] One or more shop base addresses are null, cannot set shop prices");
+            Helper.PrintToLog("[ShopPrices] One or more shop base addresses are null, cannot set shop prices");
             return;
         }
 
@@ -124,8 +124,8 @@ public class Shops
         int* singleSlotPricePtr = (int*)(SingleSlotCharacterBaseAddress + 0x4);
         int* multiSlotPricePtr = (int*)(MultiSlotCharacterBaseAddress + 0x64);
 
-        Game.PrintToLog($"Single Slot Character Price Address: 0x{(nuint)singleSlotPricePtr:X}");
-        Game.PrintToLog($"Multi Slot Character Price Address: 0x{(nuint)multiSlotPricePtr:X}");
+        Helper.PrintToLog($"Single Slot Character Price Address: 0x{(nuint)singleSlotPricePtr:X}");
+        Helper.PrintToLog($"Multi Slot Character Price Address: 0x{(nuint)multiSlotPricePtr:X}");
 
         ApplyPriceOperation(singleSlotPricePtr, SingleSlotCharacterCount, CharacterPriceGap, multiplier);
         ApplyPriceOperation(multiSlotPricePtr, MultiSlotCharacterCount, CharacterPriceGap, multiplier);
@@ -140,7 +140,7 @@ public class Shops
             byte* entries = collection == 0 ? null : *(byte**)collection;
             if (entries == null)
             {
-                Game.PrintToLog("[ShopPrices] Character price table unavailable, character prices unchanged");
+                Helper.PrintToLog("[ShopPrices] Character price table unavailable, character prices unchanged");
                 continue;
             }
             // Two holders of the same array would divide its prices twice
@@ -151,7 +151,7 @@ public class Shops
             if (CharacterHandler.DLCCharactersEnabled)
                 SetDLCCharacterPrices(entries, count);
             ApplyPriceOperation((int*)(entries + 4), count, 0x20 / sizeof(int), multiplier);
-            Game.PrintToLog($"[ShopPrices] {count} character prices divided at 0x{(nuint)entries:X}");
+            Helper.PrintToLog($"[ShopPrices] {count} character prices divided at 0x{(nuint)entries:X}");
         }
 
         // Grid entries use their own price unless the game redirects them into A/B
@@ -159,14 +159,14 @@ public class Shops
         byte* gridEntries = grid == 0 ? null : *(byte**)grid;
         if (gridEntries == null || gridEntries == divided)
         {
-            Game.PrintToLog("[ShopPrices] Character grid table unavailable, grid prices unchanged");
+            Helper.PrintToLog("[ShopPrices] Character grid table unavailable, grid prices unchanged");
             return;
         }
         int gridCount = *(ushort*)(grid + 0xA);
         ApplyPriceOperation((int*)(gridEntries + 4), gridCount, 0x20 / sizeof(int), multiplier);
         if (CharacterHandler.DLCCharactersEnabled)
             SetDLCCharacterPrices(gridEntries, gridCount, multiplier);
-        Game.PrintToLog($"[ShopPrices] {gridCount} grid prices divided at 0x{(nuint)gridEntries:X}");
+        Helper.PrintToLog($"[ShopPrices] {gridCount} grid prices divided at 0x{(nuint)gridEntries:X}");
     }
 
     // Entries start with the character's game id (low word), the price is at +4
@@ -192,7 +192,7 @@ public class Shops
 
         if (JokeShopBaseAddress == null)
         {
-            Game.PrintToLog("[ShopPrices] Joke shop base address is null, cannot set prices");
+            Helper.PrintToLog("[ShopPrices] Joke shop base address is null, cannot set prices");
             return;
         }
 
@@ -206,7 +206,7 @@ public class Shops
 
         if (JokeShopBaseAddress == null)
         {
-            Game.PrintToLog("[ShopPrices] Joke shop base address is null, cannot reverse prices");
+            Helper.PrintToLog("[ShopPrices] Joke shop base address is null, cannot reverse prices");
             return;
         }
 
@@ -233,13 +233,13 @@ public class Shops
         }
         else
         {
-            Game.PrintToLog("[Shops] Joke shop table unavailable, joke shop text unchanged");
+            Helper.PrintToLog("[Shops] Joke shop table unavailable, joke shop text unchanged");
         }
 
         if (GoldBrickShopTextAvailable)
             OriginalGoldBrickShopPointer = *GoldBrickShopPointerAddress;
         else
-            Game.PrintToLog("[Shops] Gold brick shop text pointer unavailable, gold brick shop text unchanged");
+            Helper.PrintToLog("[Shops] Gold brick shop text pointer unavailable, gold brick shop text unchanged");
 
         CreateRedBrickArray();
         for (int i = 0; i < RedBrickShopCount; i++)
@@ -353,7 +353,7 @@ public class Shops
         long index = APHandler.gameOffset + itemSelected;
         if (!Mod.LHP2_AP.ScoutedLocations.TryGetValue(index, out ScoutedItemInfo? item) || item == null)
         {
-            Game.PrintToLog($"Error retrieving scouted location for ID {itemSelected}: index not found");
+            Helper.PrintToLog($"Error retrieving scouted location for ID {itemSelected}: index not found");
             return;
         }
 
@@ -369,7 +369,7 @@ public class Shops
         }
         catch (Exception ex)
         {
-            Game.PrintToLog($"Error retrieving scouted location for ID {itemSelected}: {ex.Message}");
+            Helper.PrintToLog($"Error retrieving scouted location for ID {itemSelected}: {ex.Message}");
         }
     }
 

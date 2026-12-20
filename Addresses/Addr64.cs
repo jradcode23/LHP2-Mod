@@ -42,22 +42,22 @@ internal static class Addr64
                 Found++;
                 ulong rva = address - moduleBase;
                 if (rva != e.Rva64)
-                    Game.PrintToLog($"[Sig] {e.Name}: found at +{rva:X} (expected +{e.Rva64:X}) - different build?");
+                    Helper.PrintToLog($"[Sig] {e.Name}: found at +{rva:X} (expected +{e.Rva64:X}) - different build?");
             }
             else if (knownBuild)
             {
                 address = moduleBase + e.Rva64;
                 Fallback++;
-                Game.PrintToLog($"[Sig] {e.Name}: signature not found, using fallback offset +{e.Rva64:X}");
+                Helper.PrintToLog($"[Sig] {e.Name}: signature not found, using fallback offset +{e.Rva64:X}");
             }
             else
             {
                 Missing++;
-                Game.PrintToLog($"[Sig] {e.Name}: NOT FOUND");
+                Helper.PrintToLog($"[Sig] {e.Name}: NOT FOUND");
             }
             Resolved[e.Name] = address;
         }
-        Game.PrintToLog($"[Sig] 64-bit resolution: {Found} found, {Fallback} fallback offsets, {Missing} not found " +
+        Helper.PrintToLog($"[Sig] 64-bit resolution: {Found} found, {Fallback} fallback offsets, {Missing} not found " +
                         $"(out of {Sigs64.Entries.Length}).");
     }
 

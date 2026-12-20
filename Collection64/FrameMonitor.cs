@@ -41,12 +41,12 @@ internal static class FrameMonitor
         if (ms > SpikeMs && now - _lastSpikeLog > 5 * Stopwatch.Frequency)
         {
             _lastSpikeLog = now;
-            Game.PrintToLog($"[Perf] Frame spike: {ms:F0} ms on map {map}");
+            Helper.PrintToLog($"[Perf] Frame spike: {ms:F0} ms on map {map}");
         }
 
         if (now - _windowStart >= 60 * Stopwatch.Frequency)
         {
-            Game.PrintToLog($"[Perf] Last minute: {_frames} frames, average {_totalMs / _frames:F1} ms, "
+            Helper.PrintToLog($"[Perf] Last minute: {_frames} frames, average {_totalMs / _frames:F1} ms, "
                 + $"max {_maxMs:F0} ms, {_slowFrames} over {SlowFrameMs} ms");
             _windowStart = now;
             _frames = _slowFrames = 0;

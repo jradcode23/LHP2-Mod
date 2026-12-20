@@ -127,14 +127,14 @@ public class Mod : ModBase // <= Do not Remove.
     {
         if (_hooks == null)
         {
-            Game.PrintToLog("Hooks are Null. Please do not proceed and report this to the Dev.");
+            Helper.PrintToLog("Hooks are Null. Please do not proceed and report this to the Dev.");
             return false;
         }
 
         int hookCount = Game._asmHooks.Count;
         if (hookCount > 0)
         {
-            Game.PrintToLog($"Hooks already set up. Count: {hookCount}, skipping setup.");
+            Helper.PrintToLog($"Hooks already set up. Count: {hookCount}, skipping setup.");
             return true;
         }
 
@@ -142,10 +142,10 @@ public class Mod : ModBase // <= Do not Remove.
 
         if (_hooks != null)
         {
-            Game.PrintToLog("Menu loaded, setting up hooks. Please wait for hook setup before loading a save file.");
+            Helper.PrintToLog("Menu loaded, setting up hooks. Please wait for hook setup before loading a save file.");
             GameInstance!.SetupHooks(_hooks);
             Game.InstallCheatCodeCallback();
-            Game.PrintToLog("Hooks set up complete.");
+            Helper.PrintToLog("Hooks set up complete.");
             return true;
         }
 

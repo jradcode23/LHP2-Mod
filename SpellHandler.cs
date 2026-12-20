@@ -420,7 +420,7 @@ public class SpellHandler
         charID = CharacterHandler.ToOriginalCharacterId(charID); // the table uses 32-bit ids
         if (!characterAbilities.TryGetValue(charID, out var abilities))
         {
-            Game.PrintToLog($"Could Not find Character ID 0x{charID:X}. Leaving all spells locked");
+            Helper.PrintToLog($"Could Not find Character ID 0x{charID:X}. Leaving all spells locked");
             return false;
         }
 
@@ -443,7 +443,7 @@ public class SpellHandler
     {
         if (spellSelectedAddress == null || activeShootingSpell == null || spellImage == null)
         {
-            Game.PrintToLog("One or more spell-related addresses are null. Cannot handle spell visibility.");
+            Helper.PrintToLog("One or more spell-related addresses are null. Cannot handle spell visibility.");
             return;
         }
 
@@ -478,7 +478,7 @@ public class SpellHandler
     {
         if (SpellVisibilityBaseAddress == null)
         {
-            Game.PrintToLog("SpellVisibilityBaseAddress: null pointer");
+            Helper.PrintToLog("SpellVisibilityBaseAddress: null pointer");
             return;
         }
 
@@ -560,7 +560,7 @@ public class SpellHandler
 
         if (ptr == null)
         {
-            Game.PrintToLog("SpellBaseAddress: null pointer");
+            Helper.PrintToLog("SpellBaseAddress: null pointer");
             return;
         }
         *ptr |= (byte)(1 << bitOffset);
@@ -606,13 +606,13 @@ public class SpellHandler
 
         if (p1Ptr == null)
         {
-            Game.PrintToLog("Can't Lock Spell p1Ptr is null");
+            Helper.PrintToLog("Can't Lock Spell p1Ptr is null");
             return;
         }
 
         if (p2Ptr == null)
         {
-            Game.PrintToLog("Can't Lock Spell p2Ptr is null");
+            Helper.PrintToLog("Can't Lock Spell p2Ptr is null");
             return;
         }
 
@@ -633,7 +633,7 @@ public class SpellHandler
 
         if (ptr == null)
         {
-            Game.PrintToLog("SpellBaseAddress: null pointer");
+            Helper.PrintToLog("SpellBaseAddress: null pointer");
             return;
         }
 
@@ -653,14 +653,14 @@ public class SpellHandler
         byte* activeFirstPointer = *(byte**)(activeSpellBaseAddress + 0x1C);
         if (activeFirstPointer == null)
         {
-            Game.PrintToLog("[SpellHandler] activeFirstPointer is null");
+            Helper.PrintToLog("[SpellHandler] activeFirstPointer is null");
             return null;
         }
 
         byte* activeSecondPointer = *(byte**)(activeFirstPointer + 0xBF4);
         if (activeSecondPointer == null)
         {
-            Game.PrintToLog("[SpellHandler] activeSecondPointer is null");
+            Helper.PrintToLog("[SpellHandler] activeSecondPointer is null");
             return null;
         }
 
@@ -702,7 +702,7 @@ public class SpellHandler
                 return e;
             }
         }
-        Game.PrintToLog($"[SpellHandler] Character 0x{characterId:X} not found in the character table ({count} entries)");
+        Helper.PrintToLog($"[SpellHandler] Character 0x{characterId:X} not found in the character table ({count} entries)");
         return null;
     }
 
@@ -808,7 +808,7 @@ public class SpellHandler
 
         if (SpellVisibilityBaseAddress == null)
         {
-            Game.PrintToLog("SpellVisibilityBaseAddress: null pointer");
+            Helper.PrintToLog("SpellVisibilityBaseAddress: null pointer");
             return;
         }
 
@@ -853,11 +853,11 @@ public class SpellHandler
 
         if (spellArray0 == null)
         {
-            Game.PrintToLog("Active Spell Pointer Null - can't return unlocked spells");
+            Helper.PrintToLog("Active Spell Pointer Null - can't return unlocked spells");
             return 0;
         }
         int* spellArray4 = (int*)spellArray0 + 1;
-        Game.PrintToLog($"Player 1 Specs Spell Array 4 contains {*spellArray4:X}");
+        Helper.PrintToLog($"Player 1 Specs Spell Array 4 contains {*spellArray4:X}");
         return *spellArray4;
     }
 
@@ -867,7 +867,7 @@ public class SpellHandler
         byte* spells = GetActiveSpellPointer(true);
         if (spells == null)
         {
-            Game.PrintToLog("Active Spell Pointer Null - can't return unlocked spells");
+            Helper.PrintToLog("Active Spell Pointer Null - can't return unlocked spells");
             return 0;
         }
         return *(ulong*)spells;
@@ -902,11 +902,11 @@ public class SpellHandler
 
         if (spellArray0 == null)
         {
-            Game.PrintToLog("Active Spell Pointer Null - can't return unlocked spells");
+            Helper.PrintToLog("Active Spell Pointer Null - can't return unlocked spells");
             return 0;
         }
         int* spellArray4 = (int*)spellArray0 + 1;
-        // Game.PrintToLog($"Player 1 Herm Bag Spell Array 4 contains {*spellArray4:X}");
+        // Helper.PrintToLog($"Player 1 Herm Bag Spell Array 4 contains {*spellArray4:X}");
         return *spellArray4;
     }
 
@@ -965,7 +965,7 @@ public class SpellHandler
     {
         if (HubHandler.GhostPathBaseAddress == null)
         {
-            Game.PrintToLog("[SpellHandler] GhostPathBaseAddress is null, cannot handle spell map logic");
+            Helper.PrintToLog("[SpellHandler] GhostPathBaseAddress is null, cannot handle spell map logic");
             return;
         }
 

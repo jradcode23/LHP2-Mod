@@ -57,7 +57,7 @@ public class SlotData(Dictionary<string, object> slotData)
 
         if (!int.TryParse(value.ToString(), out int result))
         {
-            Game.PrintToLog($"[SlotData] Failed to parse {key} value '{value}'");
+            Helper.PrintToLog($"[SlotData] Failed to parse {key} value '{value}'");
             return -1;
         }
 
@@ -72,7 +72,7 @@ public class SlotData(Dictionary<string, object> slotData)
 
         if (result < min || result > max)
         {
-            Game.PrintToLog($"[SlotData] {key} value {result} is out of valid range ({min}-{max})");
+            Helper.PrintToLog($"[SlotData] {key} value {result} is out of valid range ({min}-{max})");
             return -1;
         }
 
@@ -102,7 +102,7 @@ public class SlotData(Dictionary<string, object> slotData)
         }
         catch (JsonException ex)
         {
-            Game.PrintToLog($"[SlotData] Failed to parse dictionary slot value '{key}': {ex.Message}");
+            Helper.PrintToLog($"[SlotData] Failed to parse dictionary slot value '{key}': {ex.Message}");
             return [];
         }
     }
@@ -111,37 +111,37 @@ public class SlotData(Dictionary<string, object> slotData)
     // Helper Function that prints the slot data to console for debugging/verification.
     public void PrintData()
     {
-        Game.PrintToLog("=== Slot Data ===");
-        Game.PrintToLog($"EndGoal: {EndGoal}");
-        Game.PrintToLog($"Required Horcruxes: {NumberOfRequiredHorcruxes}");
-        Game.PrintToLog($"Required Hogwarts Crests: {NumberOfRequiredCrests}");
-        Game.PrintToLog($"Required Levels: {NumberOfRequiredLevels}");
-        Game.PrintToLog($"Shuffle Character Tokens: {ShuffleCharacterTokens}");
-        Game.PrintToLog($"Shuffle Red Bricks: {ShuffleRedBricks}");
-        Game.PrintToLog($"Shuffle Joke Spells: {ShuffleJokeSpells}");
-        Game.PrintToLog($"Shuffle Gold Brick Purchases: {ShuffleGoldBrickPurchases}");
-        Game.PrintToLog($"Cheaper Shops Multiplier: {CheaperShops}");
-        Game.PrintToLog($"Faster Duels: {FasterDuels}");
-        Game.PrintToLog($"Game Version: {SeedGameVersion}");
-        Game.PrintToLog($"APWorld Version: {APWorldVersion}");
+        Helper.PrintToLog("=== Slot Data ===");
+        Helper.PrintToLog($"EndGoal: {EndGoal}");
+        Helper.PrintToLog($"Required Horcruxes: {NumberOfRequiredHorcruxes}");
+        Helper.PrintToLog($"Required Hogwarts Crests: {NumberOfRequiredCrests}");
+        Helper.PrintToLog($"Required Levels: {NumberOfRequiredLevels}");
+        Helper.PrintToLog($"Shuffle Character Tokens: {ShuffleCharacterTokens}");
+        Helper.PrintToLog($"Shuffle Red Bricks: {ShuffleRedBricks}");
+        Helper.PrintToLog($"Shuffle Joke Spells: {ShuffleJokeSpells}");
+        Helper.PrintToLog($"Shuffle Gold Brick Purchases: {ShuffleGoldBrickPurchases}");
+        Helper.PrintToLog($"Cheaper Shops Multiplier: {CheaperShops}");
+        Helper.PrintToLog($"Faster Duels: {FasterDuels}");
+        Helper.PrintToLog($"Game Version: {SeedGameVersion}");
+        Helper.PrintToLog($"APWorld Version: {APWorldVersion}");
         // PrintDictionary();
 
 
         if (EndGoal == -1 || NumberOfRequiredHorcruxes == -1 || NumberOfRequiredCrests == -1 || NumberOfRequiredLevels == -1 || ShuffleJokeSpells == -1 || ShuffleGoldBrickPurchases == -1 || CheaperShops == -1 || FasterDuels == -1)
         {
-            Game.PrintToLog("One or more values not found or invalid. Please report to the devs.");
+            Helper.PrintToLog("One or more values not found or invalid. Please report to the devs.");
         }
     }
 
     public void PrintDictionary()
     {
-        Game.PrintToLog("Horcrux Locations:");
-        Game.PrintToLog("=================");
+        Helper.PrintToLog("Horcrux Locations:");
+        Helper.PrintToLog("=================");
         foreach (var kvp in HorcruxLocations)
         {
-            Game.PrintToLog($"  {kvp.Key} => {kvp.Value.Name} (Player {kvp.Value.Player}) - location ID: {kvp.Value.ID}");
+            Helper.PrintToLog($"  {kvp.Key} => {kvp.Value.Name} (Player {kvp.Value.Player}) - location ID: {kvp.Value.ID}");
         }
-        Game.PrintToLog("=================");
+        Helper.PrintToLog("=================");
 
     }
 }

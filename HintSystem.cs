@@ -113,7 +113,7 @@ public class HintSystem
         int index = *(int*)(record + MessageRecordIndex64) & 0xFFFF;
         if (index != HijackedMessageIndex)
         {
-            Game.PrintToLog($"[Hint] Unexpected message record (#{index} instead of #{HijackedMessageIndex}): messages go to the console.");
+            Helper.PrintToLog($"[Hint] Unexpected message record (#{index} instead of #{HijackedMessageIndex}): messages go to the console.");
             _messageRecordUsable = false;
             return false;
         }
@@ -127,7 +127,7 @@ public class HintSystem
     public static unsafe void HandleMessages()
     {
         if (!HintTextAvailable)
-            Game.PrintToLog("[Hint] On-screen messages unavailable (64-bit message text not resolved): messages go to the console.");
+            Helper.PrintToLog("[Hint] On-screen messages unavailable (64-bit message text not resolved): messages go to the console.");
 
         while (true)
         {
@@ -228,13 +228,13 @@ public class HintSystem
 
         if (string.IsNullOrEmpty(currentMessage))
         {
-            Game.PrintToLog("Message was interrupted, but had a null value");
+            Helper.PrintToLog("Message was interrupted, but had a null value");
             return;
         }
 
         if (currentMessage.Length > MaxMessageLength)
         {
-            Game.PrintToLog("Unexpected Behavior, hint message exceeded max length");
+            Helper.PrintToLog("Unexpected Behavior, hint message exceeded max length");
             return;
         }
 
@@ -305,7 +305,7 @@ public class HintSystem
         if (OriginalPausedAddress == 0)
         {
             OriginalPausedAddress = *pausedTextBaseAddress;
-            Game.PrintToLog($"Set OriginalPausedAddress to: 0x{OriginalPausedAddress:X}");
+            Helper.PrintToLog($"Set OriginalPausedAddress to: 0x{OriginalPausedAddress:X}");
         }
 
         *pausedTextBaseAddress = UseMagicAsHarryTextAddress;
@@ -313,7 +313,7 @@ public class HintSystem
         var slotData = Mod.LHP2_AP!.SlotDataInstance!;
         if (slotData == null || slotData.EndGoal < 0 || slotData.NumberOfRequiredCrests < 0 || slotData.NumberOfRequiredHorcruxes < 0 || slotData.NumberOfRequiredLevels < 0)
         {
-            Game.PrintToLog("[Pause Menu] Can't check the win con for the player. 1 or more Slot Data values is missing");
+            Helper.PrintToLog("[Pause Menu] Can't check the win con for the player. 1 or more Slot Data values is missing");
             return;
         }
         byte winConProgress = (byte)Game.GetWinConProgress(slotData.EndGoal);
@@ -421,7 +421,7 @@ public class HintSystem
         WriteTextToMemory(status, OwnNewGameText);
         _newGameStatus64 = status;
         if (!RedirectNewGameItems64())
-            Game.PrintToLog($"[Menu] New Game entry not found: {status}");
+            Helper.PrintToLog($"[Menu] New Game entry not found: {status}");
     }
 
     // Entry 0xF6 of the text table, the string the menu entry points to

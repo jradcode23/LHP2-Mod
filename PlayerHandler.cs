@@ -139,7 +139,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         {
             _receiveDeathAmnesty--;
             HintSystem.AddInterruptedMessageToFront($"{deathLinkMessage} Ignored due to amnesty. Remaining amnesty: {_receiveDeathAmnesty}", 0);
-            Game.PrintToLog($" Death Link received but ignored due to amnesty. Remaining amnesty: {_receiveDeathAmnesty}");
+            Helper.PrintToLog($" Death Link received but ignored due to amnesty. Remaining amnesty: {_receiveDeathAmnesty}");
             lock (_receivedDeathLock)
             {
                 _receivedDeath = false;
@@ -148,21 +148,21 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         }
 
         HintSystem.AddInterruptedMessageToFront($"{deathLinkMessage}", 0);
-        Game.PrintToLog($"{deathLinkMessage}.");
+        Helper.PrintToLog($"{deathLinkMessage}.");
         KillPlayer();
     }
 
     public void ReceiveDeathLink(string reason)
     {
         QueueInboundEffect(reason, EffectType.KillPlayer);
-        Game.PrintToLog($"Death Link queued: {reason}.");
+        Helper.PrintToLog($"Death Link queued: {reason}.");
     }
 
     public void ReceiveKnockbackLink(string reason)
     {
         EffectType random = Knockback[Random.Shared.Next(Knockback.Length)];
         QueueInboundEffect(reason, random);
-        Game.PrintToLog($"Knockback Link queued: {reason}");
+        Helper.PrintToLog($"Knockback Link queued: {reason}");
     }
 
     public void ReceiveTrap(int itemID)
@@ -178,7 +178,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
             _ => EffectType.Incarcerous,
         };
         QueueInboundEffect("trap", trap);
-        Game.PrintToLog($"Trap queued. ID: {itemID}");
+        Helper.PrintToLog($"Trap queued. ID: {itemID}");
     }
 
     // checkScreen false: the death message itself is on screen when the deferred death runs
@@ -186,7 +186,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
     {
         if (PointerToPlayerStruct == null)
         {
-            // Game.PrintToLog("Cannot receive negative effect: PointerToPlayerStruct is null.");
+            // Helper.PrintToLog("Cannot receive negative effect: PointerToPlayerStruct is null.");
             return false;
         }
         if (*PlayerStateAnimation != (ushort)EffectType.Default) // Player isn't performing any animation
@@ -229,7 +229,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         if ((deathValue & 0xFFFF) == 0x300)
         {
             if (checkScreen)
-                Game.PrintToLog("Player can Receive Effect");
+                Helper.PrintToLog("Player can Receive Effect");
             return true;
         }
         return false;
@@ -422,7 +422,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         {
             if (_receivedDeath)
             {
-                Game.PrintToLog("Death Due to Death Received. Skipping");
+                Helper.PrintToLog("Death Due to Death Received. Skipping");
                 _receivedDeath = false;
                 return;
             }
@@ -431,7 +431,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         {
             _sendDeathAmnesty--;
             HintSystem.AddInterruptedMessageToFront($"Sent Death ignored due to amnesty. Remaining amnesty: {_sendDeathAmnesty}", 0);
-            Game.PrintToLog($"Sent Death ignored due to amnesty. Remaining amnesty: {_sendDeathAmnesty}");
+            Helper.PrintToLog($"Sent Death ignored due to amnesty. Remaining amnesty: {_sendDeathAmnesty}");
             return;
         }
         QueueOutboundDeathLink();

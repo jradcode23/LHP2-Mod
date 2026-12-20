@@ -63,21 +63,16 @@ public class Game
     public string PlayerName = "";
     public Player? Player1;
 
-    // Helper Function to help print to the terminal and log file with a consistent prefix
-    public static void PrintToLog(string message)
-    {
-        Mod.Logger!.WriteLineAsync("[LHP2.archipelago.mod] " + message);
-    }
 
     // Used to check if the game menu is loaded before connecting and trying to set up hooks
     public static void IsGameLoaded()
     {
-        PrintToLog("Checking to see if game is loaded");
+        Helper.PrintToLog("Checking to see if game is loaded");
         int rewriteNumber = 0;
         while (!IsMenuLoaded())
         {
             if (rewriteNumber % 10 == 0)
-                PrintToLog("Waiting for menu to load");
+                Helper.PrintToLog("Waiting for menu to load");
             rewriteNumber++;
             Thread.Sleep(500);
         }
@@ -120,7 +115,7 @@ public class Game
         }
         catch (Exception ex)
         {
-            PrintToLog($"Error in checking if menu is loaded: {ex.Message}");
+            Helper.PrintToLog($"Error in checking if menu is loaded: {ex.Message}");
             return false;
         }
     }
@@ -141,7 +136,7 @@ public class Game
         }
         catch (Exception ex)
         {
-            PrintToLog($"Error in InGame check: {ex.Message}");
+            Helper.PrintToLog($"Error in InGame check: {ex.Message}");
             return false;
         }
     }
@@ -158,7 +153,7 @@ public class Game
             Mod.GameInstance!.MapID = mapID;
             Mod.GameInstance!.PrevMapID = mapID;
         }
-        PrintToLog($"Initial mapID: {mapID}, Initial levelID: {Mod.GameInstance!.LevelID}");
+        Helper.PrintToLog($"Initial mapID: {mapID}, Initial levelID: {Mod.GameInstance!.LevelID}");
         Mod.GameInstance!.PrevLevelID = Mod.GameInstance!.LevelID;
 
         WriteN0CUT5Flag();
@@ -183,7 +178,7 @@ public class Game
         Mod.GameInstance!.Player1 = new Player((byte*)Addr.Player1Ptr, 0);
 
         int deathCount = Mod.LHP2_AP!.GetDataStorageValue("deathCount");
-        PrintToLog($"Setting Death Count: {deathCount}");
+        Helper.PrintToLog($"Setting Death Count: {deathCount}");
         Player.InitiateDeathLinkCount(deathCount);
     }
 
@@ -252,7 +247,7 @@ public class Game
         nuint* cutsceneBaseAddress = (nuint*)Addr.CheatBasePtr;
         if (cutsceneBaseAddress == null || *cutsceneBaseAddress == 0)
         {
-            PrintToLog("N0CUT5 flag: cheat base pointer is null, flag not written.");
+            Helper.PrintToLog("N0CUT5 flag: cheat base pointer is null, flag not written.");
             return;
         }
         nuint ptr = *cutsceneBaseAddress + (nuint)Off.N0CUT5Flag;
@@ -352,7 +347,7 @@ public class Game
                 CharacterHandler.UnlockDLCCharacter(ItemID);
                 break;
             default:
-                PrintToLog($"Unknown item received: {ItemID}");
+                Helper.PrintToLog($"Unknown item received: {ItemID}");
                 break;
         }
     }
@@ -419,7 +414,7 @@ public class Game
     {
         if (GameVersion.Is64)
         {
-            PrintToLog("Installing the 64-bit hooks (LEGO Harry Potter Collection).");
+            Helper.PrintToLog("Installing the 64-bit hooks (LEGO Harry Potter Collection).");
             HooksX64.SetupHooks(hooks);
             return;
         }
@@ -1007,7 +1002,7 @@ public class Game
                     CheckAndReportLocation(id + HuffleCrestOffset);
                     break;
                 default:
-                    PrintToLog($"Unknown Crest Completed value: {value}. Please report to the devs.");
+                    Helper.PrintToLog($"Unknown Crest Completed value: {value}. Please report to the devs.");
                     break;
             }
         }
@@ -1020,7 +1015,7 @@ public class Game
     {
         if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks == 1)
         {
-            PrintToLog("Red Brick Purchase detected but red brick purchases aren't shuffled, ignoring.");
+            Helper.PrintToLog("Red Brick Purchase detected but red brick purchases aren't shuffled, ignoring.");
             return;
         }
         CheckAndReportLocation(ecx + RedBrickPurchOffset);
@@ -1033,7 +1028,7 @@ public class Game
     {
         if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleGoldBrickPurchases < 1)
         {
-            PrintToLog("Gold Brick Purchase detected but gold brick purchases aren't shuffled, ignoring.");
+            Helper.PrintToLog("Gold Brick Purchase detected but gold brick purchases aren't shuffled, ignoring.");
             return;
         }
         int itemId = BitOperations.TrailingZeroCount(ebx);
@@ -1055,7 +1050,7 @@ public class Game
         if (mapID == 369 || mapID == 375
             || mapID == 383 || mapID == 387 || mapID == 166)
         {
-            PrintToLog($"Spell Unlock Function Ran: EDX is 0x{edx:X} and EAX is 0x{eax:X}");
+            Helper.PrintToLog($"Spell Unlock Function Ran: EDX is 0x{edx:X} and EAX is 0x{eax:X}");
 
             if (edx == 0x80000) // Handles Herm Bag Unlock
             {
@@ -1092,16 +1087,16 @@ public class Game
         }
         if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens == 2)
         {
-            PrintToLog($"Hub Character Token Collected but not shuffled. EAX: 0x{eax:X}, EDX: 0x{edx:X}, Map ID: {mapID}");
+            Helper.PrintToLog($"Hub Character Token Collected but not shuffled. EAX: 0x{eax:X}, EDX: 0x{edx:X}, Map ID: {mapID}");
             return;
         }
         int itemID = CharacterHandler.GetHubTokenItemID(eax, edx);
         if (itemID == -1)
         {
-            PrintToLog("Error getting Level Token Item ID");
-            PrintToLog($"EAX is: 0x{eax:X}");
-            PrintToLog($"EDX is: 0x{edx:X}");
-            PrintToLog("Map ID is: " + mapID);
+            Helper.PrintToLog("Error getting Level Token Item ID");
+            Helper.PrintToLog($"EAX is: 0x{eax:X}");
+            Helper.PrintToLog($"EDX is: 0x{edx:X}");
+            Helper.PrintToLog("Map ID is: " + mapID);
             return;
         }
         if (CharacterHandler.IsDLCCharacter(itemID))
@@ -1124,15 +1119,15 @@ public class Game
         int itemID = CharacterHandler.GetLevelTokenItemID(ebx);
         if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens == 2)
         {
-            PrintToLog($"Level Character Token Collected but not shuffled. Map ID: {mapID}");
+            Helper.PrintToLog($"Level Character Token Collected but not shuffled. Map ID: {mapID}");
             CharacterHandler.UnlockToken(itemID); // Unlock the token so the player can continue to progress even if they can't save and exit a level.
             return;
         }
         if (itemID == -1)
         {
-            PrintToLog("Error getting Level Token Item ID");
-            PrintToLog($"EBX is: 0x{ebx:X}");
-            PrintToLog("Map ID is: " + mapID);
+            Helper.PrintToLog("Error getting Level Token Item ID");
+            Helper.PrintToLog($"EBX is: 0x{ebx:X}");
+            Helper.PrintToLog("Map ID is: " + mapID);
             return;
         }
         if (CharacterHandler.IsDLCCharacter(itemID))
@@ -1161,16 +1156,16 @@ public class Game
         {
             if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleCharacterTokens == 1)
             {
-                PrintToLog("Character Purchase detected but character purchases aren't shuffled, ignoring.");
+                Helper.PrintToLog("Character Purchase detected but character purchases aren't shuffled, ignoring.");
                 return;
             }
             int itemID = CharacterHandler.GetPurchaseCharacterID(ecx, eax);
             if (itemID == -1)
             {
-                PrintToLog("Error getting Purchased Character ID");
-                PrintToLog($"EAX is: {eax:X}");
-                PrintToLog($"ECX is: {ecx:X}");
-                PrintToLog("Map ID is: " + mapID);
+                Helper.PrintToLog("Error getting Purchased Character ID");
+                Helper.PrintToLog($"EAX is: {eax:X}");
+                Helper.PrintToLog($"ECX is: {ecx:X}");
+                Helper.PrintToLog("Map ID is: " + mapID);
                 return;
             }
             CheckAndReportLocation(itemID);
@@ -1185,16 +1180,16 @@ public class Game
         int itemID = HubHandler.GetHubID(edx);
         if (itemID == -1)
         {
-            PrintToLog("Error getting SIP ID from Hub");
-            PrintToLog($"EDX is: 0x {edx:X}");
+            Helper.PrintToLog("Error getting SIP ID from Hub");
+            Helper.PrintToLog($"EDX is: 0x {edx:X}");
             int lookupvalue = edx * 4 + 2;
-            PrintToLog($"Lookup Value should be: 0x{lookupvalue:X}");
+            Helper.PrintToLog($"Lookup Value should be: 0x{lookupvalue:X}");
             int mapID;
             lock (Mod.GameInstance!.MapLock)
             {
                 mapID = Mod.GameInstance!.MapID;
             }
-            PrintToLog("Map ID is: " + mapID);
+            Helper.PrintToLog("Map ID is: " + mapID);
             return;
         }
         CheckAndReportLocation(itemID + HubSIPOffset);
@@ -1209,16 +1204,16 @@ public class Game
         int itemID = HubHandler.GetHubID(eax);
         if (itemID == -1)
         {
-            PrintToLog("Error getting GB ID from Hub");
-            PrintToLog($"EAX is: 0x{eax:X}");
+            Helper.PrintToLog("Error getting GB ID from Hub");
+            Helper.PrintToLog($"EAX is: 0x{eax:X}");
             int lookupvalue = eax * 4 + 2;
-            PrintToLog($"Lookup Value should be: 0x{lookupvalue:X}");
+            Helper.PrintToLog($"Lookup Value should be: 0x{lookupvalue:X}");
             int mapID;
             lock (Mod.GameInstance!.MapLock)
             {
                 mapID = Mod.GameInstance!.MapID;
             }
-            PrintToLog("Map ID is: " + mapID);
+            Helper.PrintToLog("Map ID is: " + mapID);
             return;
         }
         CheckAndReportLocation(itemID + HubGBOffset);
@@ -1237,18 +1232,18 @@ public class Game
         }
         if (Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks == 2)
         {
-            PrintToLog($"Hub RB Collected but not shuffled. Map ID: {mapID}");
+            Helper.PrintToLog($"Hub RB Collected but not shuffled. Map ID: {mapID}");
             return;
         }
 
         int itemID = HubHandler.GetHubID(eax);
         if (itemID == -1)
         {
-            PrintToLog("Error getting RB ID from Hub");
-            PrintToLog($"EAX is: 0x{eax:X}");
+            Helper.PrintToLog("Error getting RB ID from Hub");
+            Helper.PrintToLog($"EAX is: 0x{eax:X}");
             int lookupvalue = eax * 4 + 2;
-            PrintToLog($"Lookup Value should be: 0x{lookupvalue:X}");
-            PrintToLog("Map ID is: " + mapID);
+            Helper.PrintToLog($"Lookup Value should be: 0x{lookupvalue:X}");
+            Helper.PrintToLog("Map ID is: " + mapID);
             return;
         }
         CheckAndReportLocation(itemID + RedBrickCollectOffset);
@@ -1281,12 +1276,12 @@ public class Game
     {
         if (Mod.GameInstance!.LevelID == value)
         {
-            PrintToLog($"Level ID stayed the same, no update. Level ID: {value}");
+            Helper.PrintToLog($"Level ID stayed the same, no update. Level ID: {value}");
             return;
         }
         Mod.GameInstance!.PrevLevelID = Mod.GameInstance!.LevelID;
         Mod.GameInstance!.LevelID = value;
-        PrintToLog($"Level ID updated to {value}.");
+        Helper.PrintToLog($"Level ID updated to {value}.");
         if (value is >= 1 and <= 4)
         {
             HubHandler.ChangeLeakyLoadingZones(value);
@@ -1343,7 +1338,7 @@ public class Game
             HubHandler.ChangeLeakyLoadingZones(Mod.GameInstance!.LevelID);
         }
 
-        PrintToLog($"Map ID updated to {value}.");
+        Helper.PrintToLog($"Map ID updated to {value}.");
         if (value == 402 || prevMapID == 402)
             SpellHandler.ClearCharacterCache();
         bool dlcShop = MadamMalkinMapIDs.Contains(value) && GameVersion.Is64;
@@ -1385,7 +1380,7 @@ public class Game
         ushort* initialP2Value = (ushort*)Addr.CharChangeP2;
         if (*initialP1Value == 0xFFFF)
         {
-            PrintToLog($"P1 Character Changed, Spell Function ran, EDX: {edx:X}");
+            Helper.PrintToLog($"P1 Character Changed, Spell Function ran, EDX: {edx:X}");
             Mod.GameInstance!.CurrentP1CharID = edx;
             SpellHandler.ResetSpells();
             Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
@@ -1400,7 +1395,7 @@ public class Game
         }
         if (*initialP2Value == 0xFFFF)
         {
-            PrintToLog($"P2 Character Changed, Spell Function ran, EDX: {edx:X}");
+            Helper.PrintToLog($"P2 Character Changed, Spell Function ran, EDX: {edx:X}");
             Mod.GameInstance!.CurrentP2CharID = edx;
             SpellHandler.ResetSpells();
             Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
@@ -1434,7 +1429,7 @@ public class Game
             {
                 Mod.GameInstance!.PrevInLevelSelect = true;
             }
-            PrintToLog("Level Selector Opened");
+            Helper.PrintToLog("Level Selector Opened");
             ResetItems();
             Mod.LHP2_AP!.UpdateBasedOnItems(0, MaxItemID);
             HubHandler.RestoreLeakyLoadingZones();
@@ -1447,7 +1442,7 @@ public class Game
                 Mod.GameInstance!.PrevInShop = true;
                 Mod.GameInstance!.PrevInShop2 = true;
             }
-            PrintToLog("Shop Opened");
+            Helper.PrintToLog("Shop Opened");
             ResetItems();
             Mod.LHP2_AP!.UpdateBasedOnItems(tokenOffset, levelOffset - 25);
             Mod.LHP2_AP!.UpdateBasedOnLocations(0, tokenOffset - 1);
@@ -1494,7 +1489,7 @@ public class Game
                 {
                     Mod.GameInstance!.PrevInLevelSelect = false;
                 }
-                PrintToLog("Level Selector Closed");
+                Helper.PrintToLog("Level Selector Closed");
 
                 // Game enters a level before thinking you are out of shop, so if we stay in hub, resetting items/locations here
                 if (Mod.GameInstance!.LevelID >= 1 && Mod.GameInstance!.LevelID <= 4)
@@ -1512,7 +1507,7 @@ public class Game
                     Mod.GameInstance!.PrevInShop = false;
                     Mod.GameInstance!.PrevInShop2 = false;
                 }
-                PrintToLog("Shop Selector Closed");
+                Helper.PrintToLog("Shop Selector Closed");
 
                 // Game enters a level before thinking you are out of shop, so if we stay in hub, resetting levels here
                 if (Mod.GameInstance!.LevelID >= 1 && Mod.GameInstance!.LevelID <= 4)
@@ -1582,7 +1577,7 @@ public class Game
         // If in level, want to sync to locations except for Red bricks & Spells
         if (Mod.GameInstance!.LevelID < 1 || Mod.GameInstance!.LevelID > 4)
         {
-            PrintToLog("Menu Opened");
+            Helper.PrintToLog("Menu Opened");
             lock (Mod.GameInstance!.StateLock)
             {
                 Mod.GameInstance!.PrevInMenu = true;
@@ -1607,7 +1602,7 @@ public class Game
         }
         else // In Hub, want to show all items
         {
-            PrintToLog("Menu Opened");
+            Helper.PrintToLog("Menu Opened");
             lock (Mod.GameInstance!.StateLock)
             {
                 Mod.GameInstance!.PrevInMenu = true;
@@ -1657,7 +1652,7 @@ public class Game
         {
             return;
         }
-        PrintToLog($"Reduce Menu Count Triggered. PrevInMenu: {prevInMenu}, MapID: {MapID}, EDI: {edi}");
+        Helper.PrintToLog($"Reduce Menu Count Triggered. PrevInMenu: {prevInMenu}, MapID: {MapID}, EDI: {edi}");
         HubHandler.SaveRedBricksEnabled();
     }
 
@@ -1687,7 +1682,7 @@ public class Game
         {
             mapID = Mod.GameInstance!.MapID;
         }
-        PrintToLog("Menu Closed");
+        Helper.PrintToLog("Menu Closed");
         ResetItems();
         Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
         Mod.LHP2_AP!.UpdateBasedOnItems(SpellPurchOffset, MaxItemID);
@@ -1757,7 +1752,7 @@ public class Game
 
     private static void UpdatePolyjuiceOpen()
     {
-        PrintToLog("Polyjuice Pot Opened");
+        Helper.PrintToLog("Polyjuice Pot Opened");
         ResetItems();
         Mod.LHP2_AP!.UpdateBasedOnItems(0, tokenOffset - 1);
         Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
@@ -1785,7 +1780,7 @@ public class Game
         {
             return;
         }
-        PrintToLog("Polyjuice Pot Closed");
+        Helper.PrintToLog("Polyjuice Pot Closed");
         Memory.Instance.SafeWrite((nuint)(cauldronBaseAddress + Off.CauldronSelectedItem), [0x00]); // Reset cauldron item selected to 0
         ResetItems();
         Mod.LHP2_AP!.UpdateBasedOnLocations(tokenOffset, SpellPurchOffset - 1);
@@ -1840,7 +1835,7 @@ public class Game
         int levelID = Mod.GameInstance!.LevelID;
         if (levelID >= 1 && levelID <= 4)
         {
-            PrintToLog($"Map Requested is: {mapString}");
+            Helper.PrintToLog($"Map Requested is: {mapString}");
 
             if (FastTravelRequests.Contains(mapString))
             {
@@ -1848,13 +1843,13 @@ public class Game
             }
             else
             {
-                PrintToLog($"Unknown Map Requested: {mapString}.");
+                Helper.PrintToLog($"Unknown Map Requested: {mapString}.");
             }
 
         }
         else
         {
-            PrintToLog("Please return to the hub to fast travel.");
+            Helper.PrintToLog("Please return to the hub to fast travel.");
             return;
         }
     }
@@ -1905,7 +1900,7 @@ public class Game
 
         if (DuelingMapIDs.Contains(mapID) && Mod.LHP2_AP!.SlotDataInstance!.FasterDuels == 1)
         {
-            PrintToLog("Dueling Health Set to 1");
+            Helper.PrintToLog("Dueling Health Set to 1");
             ecx = (ecx & ~(nuint)0xFF) | 1; // only the low byte changes
         }
         return ecx;
@@ -1979,7 +1974,7 @@ public class Game
                 }
                 if (ebx == *playerBaseAddress)
                 {
-                    PrintToLog($"Send Death function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
+                    Helper.PrintToLog($"Send Death function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
                     Mod.GameInstance!.Player1!.SendPlayerDeath();
                 }
             }
@@ -2013,7 +2008,7 @@ public class Game
                 }
                 if (ebx == *playerBaseAddress)
                 {
-                    // PrintToLog($"Send Knockback function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
+                    // Helper.PrintToLog($"Send Knockback function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
                     Mod.GameInstance!.Player1!.SendPlayerKnockback();
                 }
             }
@@ -2076,11 +2071,11 @@ public class Game
         nuint* studTotalAddress = *(nuint**)Addr.StudTotalPtr;
         nuint* inLevelP1StudAddress = (nuint*)Addr.InLevelStudsP1;
         nuint* inLevelP2StudAddress = (nuint*)Addr.InLevelStudsP2;
-        // PrintToLog($"Stud Total Address: 0x{(nuint)studTotalAddress:X}");
-        // PrintToLog($"inLevelP1StudAddress: 0x{(nuint)inLevelP1StudAddress:X}");
-        // PrintToLog($"inLevelP2StudAddress: 0x{(nuint)inLevelP2StudAddress:X}");
-        // PrintToLog($"edi: 0x{edi:X}");
-        // PrintToLog($"ecx: 0x{ecx:X}");
+        // Helper.PrintToLog($"Stud Total Address: 0x{(nuint)studTotalAddress:X}");
+        // Helper.PrintToLog($"inLevelP1StudAddress: 0x{(nuint)inLevelP1StudAddress:X}");
+        // Helper.PrintToLog($"inLevelP2StudAddress: 0x{(nuint)inLevelP2StudAddress:X}");
+        // Helper.PrintToLog($"edi: 0x{edi:X}");
+        // Helper.PrintToLog($"ecx: 0x{ecx:X}");
 
         if (ecx == (nuint)inLevelP1StudAddress || ecx == (nuint)inLevelP2StudAddress)
         {
@@ -2109,10 +2104,10 @@ public class Game
     {
         if (Mod.LHP2_AP!.IsLocationChecked(apID))
         {
-            PrintToLog($"Location for AP ID: {apID} already checked");
+            Helper.PrintToLog($"Location for AP ID: {apID} already checked");
             return;
         }
-        PrintToLog($"Checking location for AP ID: {apID}");
+        Helper.PrintToLog($"Checking location for AP ID: {apID}");
         Mod.LHP2_AP!.CheckLocation(apID);
     }
 
@@ -2125,7 +2120,7 @@ public class Game
     {
         if (message == null)
         {
-            PrintToLog("Cannot answer Win Con request. Message is null");
+            Helper.PrintToLog("Cannot answer Win Con request. Message is null");
             return;
         }
         HintSystem.EnqueueMessage(message, 0);
@@ -2149,11 +2144,11 @@ public class Game
             long now = Environment.TickCount64;
             if (now - _lastAnsweredTime <= 2000)
             {
-                PrintToLog("Refused to print message due to time since request");
+                Helper.PrintToLog("Refused to print message due to time since request");
                 return false;
             }
             _lastAnsweredTime = now;
-            PrintToLog("Not refusing to print");
+            Helper.PrintToLog("Not refusing to print");
             HintSystem.EnqueueMessage(refusal, 0);
             HintSystem.WriteTextToMemory($"{refusal}.", (nuint)_travelAnswerText);
             if (text != null)
@@ -2170,12 +2165,12 @@ public class Game
         nuint slot = Addr.CheatCodeCallback;
         if (slot == 0)
         {
-            PrintToLog("[Codes] Unknown-code slot not found: mod codes keep the refusal sound.");
+            Helper.PrintToLog("[Codes] Unknown-code slot not found: mod codes keep the refusal sound.");
             return;
         }
         if (*(nint*)slot != 0)
         {
-            PrintToLog("[Codes] Unknown-code slot already in use, left as is.");
+            Helper.PrintToLog("[Codes] Unknown-code slot already in use, left as is.");
             return;
         }
         *(nint*)slot = (nint)(delegate* unmanaged[Cdecl]<byte*, nint*, int>)&OnUnknownCheatCode;
@@ -2200,7 +2195,7 @@ public class Game
             var slotData = Mod.LHP2_AP!.SlotDataInstance!;
             if (slotData == null || slotData.EndGoal < 0 || slotData.NumberOfRequiredCrests < 0 || slotData.NumberOfRequiredHorcruxes < 0 || slotData.NumberOfRequiredLevels < 0)
             {
-                PrintToLog("Can't check the win con for the player. 1 or more Slot Data values is missing");
+                Helper.PrintToLog("Can't check the win con for the player. 1 or more Slot Data values is missing");
                 return 0;
             }
 
@@ -2215,14 +2210,14 @@ public class Game
                     _codeAnswerText = System.Runtime.InteropServices.Marshal.AllocHGlobal(256);
                 HintSystem.WriteTextToMemory(status, (nuint)_codeAnswerText);
             }
-            PrintToLog($"[Codes] WINCON answered: {status ?? "no slot data"}");
+            Helper.PrintToLog($"[Codes] WINCON answered: {status ?? "no slot data"}");
             if (text != null && _codeAnswerText != 0)
                 *text = _codeAnswerText;
             return 1;
         }
         catch (Exception ex)
         {
-            PrintToLog($"[Codes] {ex.Message}");
+            Helper.PrintToLog($"[Codes] {ex.Message}");
             return 0;
         }
     }
@@ -2239,7 +2234,7 @@ public class Game
         var slotData = Mod.LHP2_AP!.SlotDataInstance!;
         if (slotData == null || slotData.EndGoal < 0 || slotData.NumberOfRequiredCrests < 0 || slotData.NumberOfRequiredHorcruxes < 0 || slotData.NumberOfRequiredLevels < 0)
         {
-            PrintToLog("Can't check the win con for the player. 1 or more Slot Data values is missing");
+            Helper.PrintToLog("Can't check the win con for the player. 1 or more Slot Data values is missing");
             return;
         }
 
@@ -2251,7 +2246,7 @@ public class Game
         if (status == null)
             return;
 
-        PrintToLog(status);
+        Helper.PrintToLog(status);
 
         // If the player requested the win con check, write the beneath the Cheat Code
         if (requested)

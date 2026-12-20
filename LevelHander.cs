@@ -97,7 +97,7 @@ public class LevelHandler
         byte* ptr = LevelBaseAddress + (ushort)level;
         if (ptr == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock Level, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Unlock Level, null pointer at 0x{(nuint)ptr:X}");
         }
         *ptr |= (byte)(BitMask.StoryUnlocked | BitMask.FreeplayUnlocked);
     }
@@ -108,7 +108,7 @@ public class LevelHandler
         byte* ptr = LevelBaseAddress + (ushort)level;
         if (ptr == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock Level, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Unlock Level, null pointer at 0x{(nuint)ptr:X}");
         }
         *ptr &= unchecked((byte)~(byte)(BitMask.StoryUnlocked | BitMask.FreeplayUnlocked));
     }
@@ -119,7 +119,7 @@ public class LevelHandler
         byte* ptr = LevelBaseAddress + (ushort)level;
         if (ptr == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock GC, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Unlock GC, null pointer at 0x{(nuint)ptr:X}");
         }
         *ptr |= (byte)BitMask.GryfCrest;
     }
@@ -130,7 +130,7 @@ public class LevelHandler
         byte* ptr = LevelBaseAddress + (ushort)level;
         if (ptr == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock SC, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Unlock SC, null pointer at 0x{(nuint)ptr:X}");
         }
         *ptr |= (byte)BitMask.SlythCrest;
     }
@@ -141,7 +141,7 @@ public class LevelHandler
         byte* ptr = LevelBaseAddress + (ushort)level;
         if (ptr == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock RC, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Unlock RC, null pointer at 0x{(nuint)ptr:X}");
         }
         *ptr |= (byte)BitMask.RavenCrest;
     }
@@ -152,7 +152,7 @@ public class LevelHandler
         byte* ptr = LevelBaseAddress + (ushort)level;
         if (ptr == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock HC, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Unlock HC, null pointer at 0x{(nuint)ptr:X}");
         }
         *ptr |= (byte)BitMask.HuffleCrest;
     }
@@ -163,7 +163,7 @@ public class LevelHandler
         byte* ptr = LevelBaseAddress + (ushort)level;
         if (ptr == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock SIP, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Unlock SIP, null pointer at 0x{(nuint)ptr:X}");
         }
         *ptr |= (byte)BitMask.StudentInPeril;
     }
@@ -176,7 +176,7 @@ public class LevelHandler
         byte* freeplay = story + 1;
         if (story == null || freeplay == null || LevelBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock TW, null pointer at 0x{(nuint)story:X}");
+            Helper.PrintToLog($"Can't Unlock TW, null pointer at 0x{(nuint)story:X}");
         }
         *story = 1;
         *freeplay = 1;
@@ -219,17 +219,17 @@ public class LevelHandler
             var slotData = Mod.LHP2_AP?.SlotDataInstance;
             if (slotData is null)
             {
-                Game.PrintToLog("Cannot create Horcrux hint: slot data is unavailable.");
+                Helper.PrintToLog("Cannot create Horcrux hint: slot data is unavailable.");
                 return;
             }
 
             if (!slotData.TryGetHorcruxLocation(horcruxName, out var location) || location is null)
             {
-                Game.PrintToLog($"Cannot create Horcrux hint: location '{horcruxName}' is missing or invalid.");
+                Helper.PrintToLog($"Cannot create Horcrux hint: location '{horcruxName}' is missing or invalid.");
                 return;
             }
 
-            Game.PrintToLog($"horcruxIndex is: {horcruxIndex}. horcruxName is: {horcruxName}. player ID is: {location.Player}. location ID is: {location.ID}");
+            Helper.PrintToLog($"horcruxIndex is: {horcruxIndex}. horcruxName is: {horcruxName}. player ID is: {location.Player}. location ID is: {location.ID}");
             Mod.LHP2_AP!.CreateHint(location.Player, [location.ID]);
         }
     }

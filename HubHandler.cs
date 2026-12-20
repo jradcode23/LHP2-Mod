@@ -212,19 +212,13 @@ public class HubHandler
 
         if (kvp.Key == 0 && kvp.Value == 0)
         {
-            Game.PrintToLog($"[Hub] Could not find Hub RB offset for ID {ID}");
+            Helper.PrintToLog($"[Hub] Could not find Hub RB offset for ID {ID}");
             return;
         }
 
         byte* ptr = HubBaseAddress + (nuint)kvp.Key;
 
-        if (ptr == null || HubBaseAddress == null)
-        {
-            Game.PrintToLog($"[Hub] Can't Unlock Hub RB, null pointer at 0x{(nuint)ptr:X}");
-            return;
-        }
-
-        *ptr |= (byte)BitMask.RedBrick;
+        Helper.SetBit(ptr, (byte)BitMask.RedBrick);
     }
 
     // Helper function to unlock a Hub SIP. Takes the Archi ID offset and looks up the memory offset
@@ -234,19 +228,13 @@ public class HubHandler
 
         if (kvp.Key == 0 && kvp.Value == 0)
         {
-            Game.PrintToLog($"[Hub] Could not find Hub SIP offset for ID {ID}");
+            Helper.PrintToLog($"[Hub] Could not find Hub SIP offset for ID {ID}");
             return;
         }
 
         byte* ptr = HubBaseAddress + (nuint)kvp.Key;
 
-        if (ptr == null || HubBaseAddress == null)
-        {
-            Game.PrintToLog($"[Hub] Can't Unlock Hub SIP, null pointer at 0x{(nuint)ptr:X}");
-            return;
-        }
-
-        *ptr |= (byte)BitMask.StudentInPeril;
+        Helper.SetBit(ptr, (byte)BitMask.StudentInPeril);
     }
 
     /// <summary>
@@ -259,16 +247,11 @@ public class HubHandler
         {
             byte* ptr = HubBaseAddress + (nuint)kvp.Key;
 
-            if (ptr == null)
-            {
-                Game.PrintToLog($"Hub pointer invalid at offset 0x{kvp.Key:X}");
-                continue;
-            }
             if (shuffleRedbricks)
             {
-                *ptr &= unchecked((byte)~(byte)BitMask.RedBrick);
+                Helper.ClearBit(ptr, (byte)BitMask.RedBrick);
             }
-            *ptr &= unchecked((byte)~(byte)BitMask.StudentInPeril);
+            Helper.ClearBit(ptr, (byte)BitMask.StudentInPeril);
         }
     }
 
@@ -284,13 +267,7 @@ public class HubHandler
 
         byte* ptr = RedBrickPurchBaseAddress + byteOffset;
 
-        if (ptr == null || RedBrickPurchBaseAddress == null)
-        {
-            Game.PrintToLog($"Can't Unlock Red Brick, null pointer at 0x{(nuint)ptr:X}");
-            return;
-        }
-
-        *ptr |= (byte)(1 << bitOffset);
+        Helper.SetBit(ptr, bitOffset);
     }
 
     /// <summary>
@@ -301,7 +278,7 @@ public class HubHandler
         for (int i = 0; i < 3; i++)
         {
             byte* ptr = RedBrickPurchBaseAddress + i;
-            *ptr = 0;
+            Helper.ClearByte(ptr);
         }
     }
 
@@ -313,7 +290,7 @@ public class HubHandler
     {
         if (!ModSaveStorageAvailable)
         {
-            Game.PrintToLog("[Hub] Saving the enabled red bricks is disabled (save storage unavailable).");
+            Helper.PrintToLog("[Hub] Saving the enabled red bricks is disabled (save storage unavailable).");
             return;
         }
         // Create a new byte array with 24 bits, 1 for each red brick
@@ -345,7 +322,7 @@ public class HubHandler
     {
         if (!ModSaveStorageAvailable)
         {
-            Game.PrintToLog("[Hub] Restoring the enabled red bricks is disabled (save storage unavailable).");
+            Helper.PrintToLog("[Hub] Restoring the enabled red bricks is disabled (save storage unavailable).");
             return;
         }
         byte[] enabledArray = new byte[3];
@@ -376,13 +353,13 @@ public class HubHandler
 
         if (!ModSaveStorageAvailable)
         {
-            Game.PrintToLog("[Hub] Purple studs not applied (save storage unavailable).");
+            Helper.PrintToLog("[Hub] Purple studs not applied (save storage unavailable).");
             return;
         }
 
         if (StudTotalBaseAddress == null || PurpleCountAddress == null)
         {
-            Game.PrintToLog($"Can't Update Item Received Total, null pointer for Stud Total Address");
+            Helper.PrintToLog($"Can't Update Item Received Total, null pointer for Stud Total Address");
             return;
         }
 
@@ -401,10 +378,10 @@ public class HubHandler
             _ => 0
         };
 
-        // Game.PrintToLog($"Address: 0x{(nuint)address:X}");
-        // Game.PrintToLog($"Stud Total address 0x{(nuint)StudTotalBaseAddress:X}");
-        // Game.PrintToLog($"Item Count: {itemCount}");
-        // Game.PrintToLog($"Value in Memory: {*address}");
+        // Helper.PrintToLog($"Address: 0x{(nuint)address:X}");
+        // Helper.PrintToLog($"Stud Total address 0x{(nuint)StudTotalBaseAddress:X}");
+        // Helper.PrintToLog($"Item Count: {itemCount}");
+        // Helper.PrintToLog($"Value in Memory: {*address}");
 
         while (*address < itemCount)
         {
@@ -451,7 +428,7 @@ public class HubHandler
         byte* ptr = GoldBrickBaseAddress + Off.GoldBrickCount;
         if (ptr == null || GoldBrickBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Show Gold Bricks, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Can't Show Gold Bricks, null pointer at 0x{(nuint)ptr:X}");
             return;
         }
         *ptr = GoldBrickCount;
@@ -560,13 +537,13 @@ public class HubHandler
         string? blocker = FastTravelBlocker(mapRequested);
         if (blocker != null)
         {
-            Game.PrintToLog(blocker);
+            Helper.PrintToLog(blocker);
             return;
         }
 
         if (!TryGetTargetYear(mapRequested, out int year))
         {
-            Game.PrintToLog($"Unknown Year Requested: {mapRequested}.");
+            Helper.PrintToLog($"Unknown Year Requested: {mapRequested}.");
             return;
         }
 
@@ -575,7 +552,7 @@ public class HubHandler
         Map? destinationMap = TryGetFastTravelMapValue(mapRequested);
         if (destinationMap == null)
         {
-            Game.PrintToLog($"Unknown fast travel destination: {mapRequested}.");
+            Helper.PrintToLog($"Unknown fast travel destination: {mapRequested}.");
             return;
         }
 
@@ -592,7 +569,7 @@ public class HubHandler
 
         if (loadMapFunction == null)
         {
-            Game.PrintToLog("Can't Load Map, function null");
+            Helper.PrintToLog("Can't Load Map, function null");
             return;
         }
         loadMapFunction((nint)(Mod.BaseAddress + 0xAE0C5C), map, 0);
@@ -752,7 +729,7 @@ public class HubHandler
 
         if (map == null)
         {
-            Game.PrintToLog($"Could not properly adjust Leaky loading zone. Level: {level}");
+            Helper.PrintToLog($"Could not properly adjust Leaky loading zone. Level: {level}");
             return;
         }
         AdjustLeakyMapConstants(map.MapConstant, map.EntranceConstant);
@@ -767,7 +744,7 @@ public class HubHandler
 
         if (OutOfRetirement == null || TheSevenHarrys == null || TheThiefsDownfall == null)
         {
-            Game.PrintToLog("One of the Level Map's is Null. Please alert a dev.");
+            Helper.PrintToLog("One of the Level Map's is Null. Please alert a dev.");
             return;
         }
 
@@ -789,7 +766,7 @@ public class HubHandler
 
         if (OutOfRetirement == null || TheSevenHarrys == null || TheThiefsDownfall == null)
         {
-            Game.PrintToLog("One of the Level Maps is Null. Please alert a dev.");
+            Helper.PrintToLog("One of the Level Maps is Null. Please alert a dev.");
             return;
         }
 
@@ -808,7 +785,7 @@ public class HubHandler
 
     //     if (Y5 == null || Y6 == null || Y7 == null || Y8 == null)
     //     {
-    //         Game.PrintToLog("One of the London Maps is Null. Please alert a dev.");
+    //         Helper.PrintToLog("One of the London Maps is Null. Please alert a dev.");
     //         return;
     //     }
 
@@ -826,7 +803,7 @@ public class HubHandler
 
         if (DarkTimes == null || Diagon == null)
         {
-            Game.PrintToLog("Dark Times is Null. Please Report to a dev.");
+            Helper.PrintToLog("Dark Times is Null. Please Report to a dev.");
             return;
         }
 
@@ -840,7 +817,7 @@ public class HubHandler
 
         if (DarkTimes == null)
         {
-            Game.PrintToLog("Dark Times is Null. Please Report to a dev.");
+            Helper.PrintToLog("Dark Times is Null. Please Report to a dev.");
             return;
         }
 
@@ -901,7 +878,7 @@ public class HubHandler
     {
         if (y6Map == null || y7Map == null || y8Map == null)
         {
-            Game.PrintToLog("Cannot fix Missing Map, one or more maps are missing from the Dictionary");
+            Helper.PrintToLog("Cannot fix Missing Map, one or more maps are missing from the Dictionary");
             return;
         }
         if (connectedMap != null)
@@ -925,7 +902,7 @@ public class HubHandler
     {
         if (missingMap == null)
         {
-            Game.PrintToLog("Quidditich or Black Lake Map missing from the Dictionary");
+            Helper.PrintToLog("Quidditich or Black Lake Map missing from the Dictionary");
             return;
         }
         if (connectedMap != null)
@@ -948,7 +925,7 @@ public class HubHandler
     {
         if (!WarpAvailable)
         {
-            Game.PrintToLog("[Hub] Return warp to Hogwarts: game object unavailable, skipped.");
+            Helper.PrintToLog("[Hub] Return warp to Hogwarts: game object unavailable, skipped.");
             return;
         }
         byte* entrancePTR = SecondPointerWarp + Off.WarpHogwartsEntrance;
@@ -969,18 +946,18 @@ public class HubHandler
     {
         if (!WarpAvailable)
         {
-            Game.PrintToLog("[Hub] Return to Leaky Cauldron: game object unavailable, skipped.");
+            Helper.PrintToLog("[Hub] Return to Leaky Cauldron: game object unavailable, skipped.");
             return;
         }
         byte* returnToLeakyPTR = SecondPointerWarp + Off.WarpReturnMap;
         byte year = (byte)(Mod.GameInstance!.PrevLevelID + 0x4);
         if (year < 5 || year > 8)
         {
-            Game.PrintToLog($"Could not get the proper year to return to. Year: {year}");
+            Helper.PrintToLog($"Could not get the proper year to return to. Year: {year}");
             return;
         }
         string hubName = $"{year}HubLeakyCauldron";
-        Game.PrintToLog($"Return to Leaky address: 0x{(nuint)returnToLeakyPTR:X}, year: {year}");
+        Helper.PrintToLog($"Return to Leaky address: 0x{(nuint)returnToLeakyPTR:X}, year: {year}");
         HintSystem.WriteTextToMemory(hubName, (nuint)returnToLeakyPTR);
     }
 
@@ -1016,9 +993,9 @@ public class HubHandler
     */
     public static unsafe void HandleGhostPaths(nint eax, int edx)
     {
-        // Game.PrintToLog("Handling Ghost Paths");
+        // Helper.PrintToLog("Handling Ghost Paths");
         ushort dx = (ushort)(edx & 0xFFFF); // Game only writes dx to this address, converting for safety
-        // Game.PrintToLog($"eax: 0x{eax:X}, edx: 0x{edx:X}, dx: 0x{dx:X}");
+        // Helper.PrintToLog($"eax: 0x{eax:X}, edx: 0x{edx:X}, dx: 0x{dx:X}");
 
         byte* y5GhostPtr = GhostPathBaseAddress + 0x20;
         byte* y5GhostPtr2 = GhostPathBaseAddress + 0x21;
@@ -1115,7 +1092,7 @@ public class HubHandler
                     Game.CheckAndReportLocation(1015); // Send Y5 Story Complete
                     break;
                 default:
-                    Game.PrintToLog($"Y5 Level Beaten, doing nothing: 0x{dx:X}");
+                    Helper.PrintToLog($"Y5 Level Beaten, doing nothing: 0x{dx:X}");
                     break;
             }
         }
@@ -1185,7 +1162,7 @@ public class HubHandler
                     Game.CheckAndReportLocation(1023); // Send Y6 Story Complete
                     break;
                 default:
-                    Game.PrintToLog($"Y6 Level Beaten, doing nothing: 0x{dx:X}");
+                    Helper.PrintToLog($"Y6 Level Beaten, doing nothing: 0x{dx:X}");
                     break;
             }
         }
@@ -1203,13 +1180,13 @@ public class HubHandler
             }
             else
             {
-                Game.PrintToLog($"Y7 Level Beaten, doing nothing with eax: 0x{eax:X} and dx: 0x{dx:X}");
+                Helper.PrintToLog($"Y7 Level Beaten, doing nothing with eax: 0x{eax:X} and dx: 0x{dx:X}");
             }
 
         }
         else
         {
-            Game.PrintToLog($"Y8 Level Beaten, doing nothing with eax: 0x{eax:X} and dx: 0x{dx:X}");
+            Helper.PrintToLog($"Y8 Level Beaten, doing nothing with eax: 0x{eax:X} and dx: 0x{dx:X}");
         }
     }
 
@@ -1236,7 +1213,7 @@ public class HubHandler
     {
         if (!MapFlagsAvailable)
         {
-            Game.PrintToLog("[Hub] Map flag fixes skipped: map flags container not resolved.");
+            Helper.PrintToLog("[Hub] Map flag fixes skipped: map flags container not resolved.");
             return;
         }
         leaky2LondonAddress = GetHubMapAddress("HubLeakyCauldron", 0xB7B); // Leaky2London Loading Zone
@@ -1290,7 +1267,7 @@ public class HubHandler
     {
         if (mainCorridorAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Main Corridor Save info hasn't been written yet.");
+            Helper.PrintToLog("Main Corridor Save info hasn't been written yet.");
             return;
         }
 
@@ -1311,7 +1288,7 @@ public class HubHandler
         // Failsafe to ensure that the door to courtyard opens
         if ((*y5GhostPtr & (1 << 6)) != 0)
         {
-            Game.PrintToLog("Ensuring Weasley Courtyard is Open");
+            Helper.PrintToLog("Ensuring Weasley Courtyard is Open");
             byte* courtyardFlags = mainCorridorAddress + 0x7D; // Object 1 open/close
             *courtyardFlags = 82;
             courtyardFlags += 2; // Object 1 position
@@ -1336,10 +1313,10 @@ public class HubHandler
     {
         if (leaky2LondonAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Leaky Cauldron Save info hasn't been written yet.");
+            Helper.PrintToLog("Leaky Cauldron Save info hasn't been written yet.");
             return;
         }
-        Game.PrintToLog($"Turning Off Leaky Cutscenes: Address is 0x{(nuint)leaky2LondonAddress:X}");
+        Helper.PrintToLog($"Turning Off Leaky Cutscenes: Address is 0x{(nuint)leaky2LondonAddress:X}");
         *leaky2LondonAddress |= 1 << 0; // Ensure Normal Loading Zones are on
         *leaky2LondonAddress |= 1 << 1; // Ensure Normal Loading Zones are on
 
@@ -1347,7 +1324,7 @@ public class HubHandler
         *leaky2LondonAddress &= unchecked((byte)~(1 << 3)); // Clear Seven Harrys Cutscene
 
         byte* leaky2LondonAddress2 = leaky2LondonAddress + 0x2;
-        Game.PrintToLog($"Address of second Leaky Cauldron flag is 0x{(nuint)leaky2LondonAddress2:X}");
+        Helper.PrintToLog($"Address of second Leaky Cauldron flag is 0x{(nuint)leaky2LondonAddress2:X}");
         *leaky2LondonAddress2 &= unchecked((byte)~(1 << 4)); // Clear Thief's Downfall Cutscene
     }
 
@@ -1357,7 +1334,7 @@ public class HubHandler
     {
         if (hogsPathAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("HogsPath Save info hasn't been written yet.");
+            Helper.PrintToLog("HogsPath Save info hasn't been written yet.");
             return;
         }
         hogsPathAddress += 0xA2; //Move Flag to Gate 1
@@ -1371,11 +1348,11 @@ public class HubHandler
         *hogsPathAddress |= 1 << 4;
         *hogsPathAddress |= 1 << 5;
         hogsPathAddress += 0x19DF; // Adjust to the correct address for the loading zone flags
-        Game.PrintToLog($"Updating HogsPath Flags; Address is 0x{(nuint)hogsPathAddress:X}");
+        Helper.PrintToLog($"Updating HogsPath Flags; Address is 0x{(nuint)hogsPathAddress:X}");
         *hogsPathAddress &= unchecked((byte)~(1 << 5)); // Clear Y5 Hogs Intro Cutscene
         *hogsPathAddress |= 1 << 7; // Clear Y6 Hogs Intro Cutscene (Note that this one is inverted logic in-game)
         hogsPathAddress -= 0x359; // Adjust to open hogsmeade
-        Game.PrintToLog($"Adjusted HogsPath Address to 0x{(nuint)hogsPathAddress:X}");
+        Helper.PrintToLog($"Adjusted HogsPath Address to 0x{(nuint)hogsPathAddress:X}");
         *hogsPathAddress |= 1 << 2; // Open the gate to Hogsmeade
     }
 
@@ -1385,19 +1362,19 @@ public class HubHandler
     {
         if (!MapFlagsAvailable)
         {
-            Game.PrintToLog("[Hub] Wilderness fix skipped: map flags container not resolved.");
+            Helper.PrintToLog("[Hub] Wilderness fix skipped: map flags container not resolved.");
             return;
         }
         wildernessAddress = GetHubMapAddress("ForestHub", 0); // Wilderness
         if (wildernessAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Wilderness Save info hasn't been written yet.");
+            Helper.PrintToLog("Wilderness Save info hasn't been written yet.");
             return;
         }
-        Game.PrintToLog("Updating Wilderness Flags");
+        Helper.PrintToLog("Updating Wilderness Flags");
 
         byte* invisibleWallFlag = wildernessAddress + 0x2905;
-        Game.PrintToLog($"Address of Wilderness Invisible Wall Flag is 0x{(nuint)invisibleWallFlag:X}");
+        Helper.PrintToLog($"Address of Wilderness Invisible Wall Flag is 0x{(nuint)invisibleWallFlag:X}");
         *invisibleWallFlag &= unchecked((byte)~(1 << 2)); // Turn off the invisible wall by the rock pile
         invisibleWallFlag += 0x03;
         *invisibleWallFlag &= unchecked((byte)~(1 << 6)); // Turn off the invisible wall by the snowman
@@ -1407,7 +1384,7 @@ public class HubHandler
         *invisibleWallFlag &= unchecked((byte)~(1 << 6)); // Turn off the invisible wall by the Lake  
 
         byte* xenoTokenFlag = wildernessAddress + 0x2D8F;
-        Game.PrintToLog($"Address of Wilderness Xenophilius Token Flag is 0x{(nuint)xenoTokenFlag:X}");
+        Helper.PrintToLog($"Address of Wilderness Xenophilius Token Flag is 0x{(nuint)xenoTokenFlag:X}");
         *xenoTokenFlag |= 1 << 3; // Ensure the Xenophilius token spawns
         xenoTokenFlag -= 0x12;
         *xenoTokenFlag |= 1 << 3; // Ensure the Token has a hitbox
@@ -1418,12 +1395,12 @@ public class HubHandler
     {
         if (quadAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Quad Save info hasn't been written yet.");
+            Helper.PrintToLog("Quad Save info hasn't been written yet.");
             return;
         }
-        Game.PrintToLog($"Updating Quad Flags; Address is 0x{(nuint)quadAddress:X}");
+        Helper.PrintToLog($"Updating Quad Flags; Address is 0x{(nuint)quadAddress:X}");
         byte* mcgBlackFlag = quadAddress + 0x20B6;
-        Game.PrintToLog($"Address of Quad McGonagall Flag is 0x{(nuint)mcgBlackFlag:X}");
+        Helper.PrintToLog($"Address of Quad McGonagall Flag is 0x{(nuint)mcgBlackFlag:X}");
         *mcgBlackFlag |= 1 << 1; // Ensure the Token is spawned
         mcgBlackFlag += 0x1A;
         *mcgBlackFlag |= 1 << 1; // Ensure the Token has a hitbox
@@ -1434,12 +1411,12 @@ public class HubHandler
     {
         if (hogsStatAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Hogs Station Save info hasn't been written yet.");
+            Helper.PrintToLog("Hogs Station Save info hasn't been written yet.");
             return;
         }
-        Game.PrintToLog($"Updating Hogs Station Flags. Address is 0x{(nuint)hogsStatAddress:X}");
+        Helper.PrintToLog($"Updating Hogs Station Flags. Address is 0x{(nuint)hogsStatAddress:X}");
         hogsStatAddress += 0xA3;
-        Game.PrintToLog($"First Hogs Station Flag Address is 0x{(nuint)hogsStatAddress:X}");
+        Helper.PrintToLog($"First Hogs Station Flag Address is 0x{(nuint)hogsStatAddress:X}");
         *hogsStatAddress = 82; // Suitcase 1
         hogsStatAddress += 7;
         *hogsStatAddress = 82; // Suitcase 2
@@ -1468,7 +1445,7 @@ public class HubHandler
     {
         if (classLobbyAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Class Lobby Save info hasn't been written yet.");
+            Helper.PrintToLog("Class Lobby Save info hasn't been written yet.");
             return;
         }
 
@@ -1480,10 +1457,10 @@ public class HubHandler
     {
         if (kingsCrossAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Kings Cross Save info hasn't been written yet.");
+            Helper.PrintToLog("Kings Cross Save info hasn't been written yet.");
             return;
         }
-        Game.PrintToLog($"Updating Kings Cross Flags. Address is 0x{(nuint)kingsCrossAddress:X}");
+        Helper.PrintToLog($"Updating Kings Cross Flags. Address is 0x{(nuint)kingsCrossAddress:X}");
 
         for (int i = 0; i < 7; i++)
         {
@@ -1503,10 +1480,10 @@ public class HubHandler
     {
         if (foyerAddress == MapFlagsBaseAddress + 0x40)
         {
-            Game.PrintToLog("Foyer Address Save Info hasn't been written yet.");
+            Helper.PrintToLog("Foyer Address Save Info hasn't been written yet.");
             return;
         }
-        Game.PrintToLog($"Updating Foyer Flags. Address is 0x{(nuint)foyerAddress:X}");
+        Helper.PrintToLog($"Updating Foyer Flags. Address is 0x{(nuint)foyerAddress:X}");
 
         // Open the lower foyer door
         // Adjust the first wall's 4 flags
@@ -1596,7 +1573,7 @@ public class HubHandler
         int headerShift = GameVersion.Is64 ? SectionHeader64 - SectionHeader32 : 0;
         byte* returningAddress = section + headerShift + offset;
         // TODO: Adjust this print statement to be more meaningful
-        Game.PrintToLog($"Map Flags Address for {mapName} is 0x{(nuint)returningAddress:X}");
+        Helper.PrintToLog($"Map Flags Address for {mapName} is 0x{(nuint)returningAddress:X}");
         return returningAddress;
     }
 
@@ -1625,7 +1602,7 @@ public class HubHandler
                 return startingAddress + i;
             }
         }
-        Game.PrintToLog($"Map Flags for {mapName} not found");
+        Helper.PrintToLog($"Map Flags for {mapName} not found");
         return startingAddress;
     }
 
@@ -1658,7 +1635,7 @@ public class HubHandler
     {
         if (!MapFlagsAvailable)
         {
-            Game.PrintToLog("[Hub] Initial hub save flags skipped: map flags container not resolved.");
+            Helper.PrintToLog("[Hub] Initial hub save flags skipped: map flags container not resolved.");
             return;
         }
         wildernessAddress = GetHubMapAddress("ForestHub", 0);
@@ -1668,18 +1645,18 @@ public class HubHandler
             byte* diagonAddress = FindSaveSection("HubDiagon");
             if (diagonAddress == MapFlagsBaseAddress + 0x40)
             {
-                Game.PrintToLog("Diagon Save has not been written yet. Returning");
+                Helper.PrintToLog("Diagon Save has not been written yet. Returning");
                 return;
             }
             // Diagon's own size field: 0xC36 on 32-bit, 0xC3E on 64-bit
             byte* nextSection = diagonAddress + *(int*)(diagonAddress + SectionTotalSize);
-            Game.PrintToLog("Writing Foyer & Forest Hub Flags");
+            Helper.PrintToLog("Writing Foyer & Forest Hub Flags");
             nextSection += WriteSaveSection(nextSection, SaveDataFlags.FoyerSaveDataFlags);
             WriteSaveSection(nextSection, SaveDataFlags.ForestHubSaveDataFlags);
-            Game.PrintToLog("Foyer & Forest Hub Flags written");
+            Helper.PrintToLog("Foyer & Forest Hub Flags written");
             return;
         }
-        Game.PrintToLog("Wilderness Save has been written. Returning.");
+        Helper.PrintToLog("Wilderness Save has been written. Returning.");
     }
 }
 

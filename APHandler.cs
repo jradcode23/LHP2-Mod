@@ -61,23 +61,23 @@ public class APHandler(string server, int port, string slot, string password)
     // Tells the game what we want done when the connection socket is closed
     private void OnSocketClosed(string reason = "")
     {
-        Game.PrintToLog($"Connection closed ({reason}) Attempting reconnect...");
-        Game.PrintToLog("Socket Closed");
+        Helper.PrintToLog($"Connection closed ({reason}) Attempting reconnect...");
+        Helper.PrintToLog("Socket Closed");
         Disconnect();
     }
 
     // Tells the game what we want done when there is a session error
     private void OnSessionErrorReceived(Exception e, string message)
     {
-        Game.PrintToLog($"Connection error ({message}).");
-        Game.PrintToLog($"Session Error: {e.GetBaseException().Message}");
+        Helper.PrintToLog($"Connection error ({message}).");
+        Helper.PrintToLog($"Session Error: {e.GetBaseException().Message}");
         Disconnect();
     }
 
     // Something went wrong or we need to properly disconnect from the server. Cleanup and re null our session
     public void Disconnect()
     {
-        Game.PrintToLog("Disconnected from server and attempting to reconnect. If you close the application, checks will not be sent.");
+        Helper.PrintToLog("Disconnected from server and attempting to reconnect. If you close the application, checks will not be sent.");
         _ = _session?.Socket.DisconnectAsync();
         _session = null;
         _loginSuccessful = null;
@@ -98,7 +98,7 @@ public class APHandler(string server, int port, string slot, string password)
             // Overwrite the New Game Text to indicate that it is connecting
             HintSystem.UpdateConnectionStatusText("Connecting. Please wait");
             Seed = Session.ConnectAsync()?.Result?.SeedName;
-            Game.PrintToLog(Seed + Slot);
+            Helper.PrintToLog(Seed + Slot);
 
             // Determine what tags the player is playing with
             string[] tags = CreateTagArray();
@@ -165,8 +165,8 @@ public class APHandler(string server, int port, string slot, string password)
         var errorMessage = $"Failed to Connect to {Server}:{Port} as {Slot}";
         errorMessage = failure.Errors.Aggregate(errorMessage, (current, error) => current + $"\n    {error}");
         errorMessage = failure.ErrorCodes.Aggregate(errorMessage, (current, error) => current + $"\n    {error}");
-        Game.PrintToLog(errorMessage);
-        Game.PrintToLog($"Attempting reconnect...");
+        Helper.PrintToLog(errorMessage);
+        Helper.PrintToLog($"Attempting reconnect...");
         return false;
     }
 
@@ -205,7 +205,7 @@ public class APHandler(string server, int port, string slot, string password)
         else if (!versionAgree)
         {
             HintSystem.UpdateConnectionStatusText($"Version Mismatch: AP: {APWorld}, Mod:{Mod.ModVersion}");
-            Game.PrintToLog($"APWorld Version: {APWorld}, Mod Version: {Mod.ModVersion}");
+            Helper.PrintToLog($"APWorld Version: {APWorld}, Mod Version: {Mod.ModVersion}");
         }
     }
 
@@ -241,7 +241,7 @@ public class APHandler(string server, int port, string slot, string password)
 
             if (Mod.GameInstance == null)
             {
-                Game.PrintToLog("Can't Handle Item. Game Instance is null");
+                Helper.PrintToLog("Can't Handle Item. Game Instance is null");
                 continue;
             }
 
@@ -525,13 +525,13 @@ public class APHandler(string server, int port, string slot, string password)
             // Implementation for when hint messages are received from the server
             case HintItemSendLogMessage hintMessage:
                 // // Currently printing all hint messages in case it breaks something
-                // Game.PrintToLog($"Hint Message Received: {hintMessage.ToString() ?? string.Empty}");
+                // Helper.PrintToLog($"Hint Message Received: {hintMessage.ToString() ?? string.Empty}");
                 itemFlag = GetItemFlag(hintMessage.Item);
                 string hntmsg = hintMessage.ToString() ?? string.Empty;
 
                 if (!hintMessage.IsRelatedToActivePlayer)
                 {
-                    // Game.PrintToLog("Hint not related to active player, skipping");
+                    // Helper.PrintToLog("Hint not related to active player, skipping");
                     return;
                 }
 
@@ -539,13 +539,13 @@ public class APHandler(string server, int port, string slot, string password)
                 break;
             case ItemSendLogMessage itemMessage:
                 // // Currently printing all Item messages in case it breaks something
-                // Game.PrintToLog($"Item Message Received: {itemMessage.ToString() ?? string.Empty}");
+                // Helper.PrintToLog($"Item Message Received: {itemMessage.ToString() ?? string.Empty}");
                 itemFlag = GetItemFlag(itemMessage.Item);
                 string itmmsg = itemMessage.ToString() ?? string.Empty;
 
                 if (!itemMessage.IsRelatedToActivePlayer)
                 {
-                    // Game.PrintToLog($"Item not related to active player, skipping");
+                    // Helper.PrintToLog($"Item not related to active player, skipping");
                     return;
                 }
 
@@ -568,7 +568,7 @@ public class APHandler(string server, int port, string slot, string password)
     // Helper function to help determine what type of item (progression/Trap/Filler) was sent/received. Used to determine the in game text color.
     private static byte GetItemFlag(ItemInfo item)
     {
-        // Game.PrintToLog($"Item flags are: {item.Flags}");
+        // Helper.PrintToLog($"Item flags are: {item.Flags}");
         if ((item.Flags & ItemFlags.Trap) == ItemFlags.Trap)
         {
             return 0; // 0 is Red
@@ -632,7 +632,7 @@ public class APHandler(string server, int port, string slot, string password)
         var session = _session;
         if (!IsConnected || session == null)
         {
-            Game.PrintToLog($"Not connected to Archipelago server. Cannot send {tag} packet.");
+            Helper.PrintToLog($"Not connected to Archipelago server. Cannot send {tag} packet.");
             return false;
         }
 
@@ -656,7 +656,7 @@ public class APHandler(string server, int port, string slot, string password)
             Data = data
         };
 
-        Game.PrintToLog($"Sending {tag} Packet: {Slot}:: with time: {timestamp}");
+        Helper.PrintToLog($"Sending {tag} Packet: {Slot}:: with time: {timestamp}");
         session.Socket.SendPacket(packet);
         lastPacketTime = now;
         return true;
@@ -724,7 +724,7 @@ public class APHandler(string server, int port, string slot, string password)
 
         if (lastTime != 0f && source == lastSource && Math.Abs(currentUnixTime - lastTime) <= 1.0)
         {
-            Game.PrintToLog($"Last Time: {lastTime}, Last Source: {lastSource}, Current Time: {roundedUnixTime}, Current source: {source}");
+            Helper.PrintToLog($"Last Time: {lastTime}, Last Source: {lastSource}, Current Time: {roundedUnixTime}, Current source: {source}");
             return;
         }
 
@@ -734,7 +734,7 @@ public class APHandler(string server, int port, string slot, string password)
         if (packet.Data.TryGetValue("cause", out var causeObj))
         {
             var cause = causeObj?.ToString() ?? "Unknown";
-            Game.PrintToLog($"Received Bounce Packet with Tag: {tag} :: {cause}");
+            Helper.PrintToLog($"Received Bounce Packet with Tag: {tag} :: {cause}");
         }
         handler(source, packet.Data);
     }
@@ -745,7 +745,7 @@ public class APHandler(string server, int port, string slot, string password)
     {
         if (!IsConnected || _session == null)
         {
-            Game.PrintToLog("Not connected to Archipelago server. Cannot update tags.");
+            Helper.PrintToLog("Not connected to Archipelago server. Cannot update tags.");
             return;
         }
         var packet = new ConnectUpdatePacket

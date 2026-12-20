@@ -326,7 +326,7 @@ public class CharacterHandler
         else if (IsCollectionSeedOnLegacy && legacyStandIns.TryGetValue(id, out int standIn))
             UnlockCharacter(standIn);
         else
-            Game.PrintToLog($"Collection DLC character received on the original game, ignored: {id}");
+            Helper.PrintToLog($"Collection DLC character received on the original game, ignored: {id}");
     }
 
     // Their purchases can't be done on the original game: send them so their items aren't lost
@@ -334,7 +334,7 @@ public class CharacterHandler
     {
         if (!IsCollectionSeedOnLegacy)
             return;
-        Game.PrintToLog("Collection seed on the original game: DLC purchases sent, logic characters replaced.");
+        Helper.PrintToLog("Collection seed on the original game: DLC purchases sent, logic characters replaced.");
         HintSystem.EnqueueMessage("Collection seed: its DLC characters are replaced on this game.", 0);
         for (int id = DLCCharacterOffset; id < DLCCharacterOffset + 10; id++)
             Game.CheckAndReportLocation(id);
@@ -376,10 +376,10 @@ public class CharacterHandler
         byte* ptr = characterBaseAddress + byteOffset + TokenOffset;
         if (ptr == null || characterBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock Character Purchase, null pointer at 0x{(nuint)ptr:X}");
-            Game.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
-            Game.PrintToLog($"byteOffset is: {byteOffset}");
-            Game.PrintToLog($"bitOffset is: {bitOffset}");
+            Helper.PrintToLog($"Can't Unlock Character Purchase, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
+            Helper.PrintToLog($"byteOffset is: {byteOffset}");
+            Helper.PrintToLog($"bitOffset is: {bitOffset}");
             return;
         }
         *ptr |= (byte)(1 << bitOffset);
@@ -398,10 +398,10 @@ public class CharacterHandler
             byte* ptr = characterBaseAddress + byteOffset + TokenOffset;
             if (ptr == null || characterBaseAddress == null)
             {
-                Game.PrintToLog($"Can't Reset Character Purchase, null pointer at 0x{(nuint)ptr:X}");
-                Game.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
-                Game.PrintToLog($"byteOffset is: {byteOffset}");
-                Game.PrintToLog($"bitOffset is: {bitOffset}");
+                Helper.PrintToLog($"Can't Reset Character Purchase, null pointer at 0x{(nuint)ptr:X}");
+                Helper.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
+                Helper.PrintToLog($"byteOffset is: {byteOffset}");
+                Helper.PrintToLog($"bitOffset is: {bitOffset}");
                 return;
             }
             *ptr &= (byte)~(1 << bitOffset);
@@ -414,16 +414,16 @@ public class CharacterHandler
         int byteOffset = GetCharacterOffset(id);
         if (byteOffset == -1)
         {
-            Game.PrintToLog($"Can't Unlock Character, unknown archi ID {id}");
+            Helper.PrintToLog($"Can't Unlock Character, unknown archi ID {id}");
             return;
         }
 
         byte* ptr = characterBaseAddress + byteOffset + unlockOffset;
         if (ptr == null || characterBaseAddress == null)
         {
-            Game.PrintToLog($"Can't Unlock Character, null pointer at 0x{(nuint)ptr:X}");
-            Game.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
-            Game.PrintToLog($"byteOffset is: {byteOffset}");
+            Helper.PrintToLog($"Can't Unlock Character, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
+            Helper.PrintToLog($"byteOffset is: {byteOffset}");
             return;
         }
         *ptr = 1;
@@ -441,9 +441,9 @@ public class CharacterHandler
             byte* ptr = characterBaseAddress + byteOffset + unlockOffset;
             if (ptr == null || characterBaseAddress == null)
             {
-                Game.PrintToLog($"Can't Unlock Character, null pointer at 0x{(nuint)ptr:X}");
-                Game.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
-                Game.PrintToLog($"byteOffset is: {byteOffset}");
+                Helper.PrintToLog($"Can't Unlock Character, null pointer at 0x{(nuint)ptr:X}");
+                Helper.PrintToLog($"Character Base address is: 0x{(nuint)characterBaseAddress:X}");
+                Helper.PrintToLog($"byteOffset is: {byteOffset}");
 
                 return;
             }
@@ -465,7 +465,7 @@ public class CharacterHandler
         }
 
         int value = (int)(byteIndex * 8 + bitIndex);
-        Game.PrintToLog($"Hub Token Value is: {value:X}");
+        Helper.PrintToLog($"Hub Token Value is: {value:X}");
         var kvp = characterMap.FirstOrDefault(k => k.Value == value);
         return kvp.Equals(default(KeyValuePair<int, int>)) ? -1 : kvp.Key;
     }
@@ -478,7 +478,7 @@ public class CharacterHandler
     {
         ushort bx = (ushort)(ID & 0xFFFF);
         bx -= 0x70; // There is a base 0x70 offset
-        // Game.PrintToLog($"Token bx is: {bx}");
+        // Helper.PrintToLog($"Token bx is: {bx}");
         var kvp = characterMap.FirstOrDefault(k => k.Value == bx);
         return kvp.Equals(default(KeyValuePair<int, int>)) ? -1 : kvp.Key;
     }
@@ -531,18 +531,18 @@ public class CharacterHandler
         {
             if (Mod.LHP2_AP!.CountItemsReceivedWithId(characterID) > 0)
             {
-                Game.PrintToLog($"Character Unlocked: {characterID}, skipping.");
+                Helper.PrintToLog($"Character Unlocked: {characterID}, skipping.");
                 continue;
             }
             int characterOffset = GetCharacterOffset(characterID);
             if (characterOffset == -1)
             {
-                Game.PrintToLog($"Can't update freeplay array, unknown character ID {characterID}");
+                Helper.PrintToLog($"Can't update freeplay array, unknown character ID {characterID}");
                 continue;
             }
 
             ushort gameCharacterID = (ushort)(characterOffset + 0x70);
-            Game.PrintToLog($"Character ID to remove: 0x{gameCharacterID:X}");
+            Helper.PrintToLog($"Character ID to remove: 0x{gameCharacterID:X}");
 
             // Same as the game's own removal (+431340 / +557FA0): shift the records, terminator included
             int total = *count;
