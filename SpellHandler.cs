@@ -557,13 +557,7 @@ public class SpellHandler
     private static unsafe void UnlockGlobalSpell(int byteOffset, int bitOffset)
     {
         byte* ptr = SpellBaseAddress + byteOffset;
-
-        if (ptr == null)
-        {
-            Helper.PrintToLog("SpellBaseAddress: null pointer");
-            return;
-        }
-        *ptr |= (byte)(1 << bitOffset);
+        Helper.SetBit(ptr, bitOffset);
     }
 
     // Helper function to unlock global spell based on archi ID
@@ -579,12 +573,8 @@ public class SpellHandler
     {
 
         byte* ptr = GetActiveSpellPointer(player1);
-
-        if (ptr == null)
-            return;
-
         ptr += byteoffset;
-        *ptr |= (byte)(1 << bitOffset);
+        Helper.SetBit(ptr, bitOffset);
     }
 
     // // Helper function to unlock an active character spell using archi ID
@@ -604,23 +594,11 @@ public class SpellHandler
         byte* p1Ptr = GetActiveSpellPointer(true);
         byte* p2Ptr = GetActiveSpellPointer(false);
 
-        if (p1Ptr == null)
-        {
-            Helper.PrintToLog("Can't Lock Spell p1Ptr is null");
-            return;
-        }
-
-        if (p2Ptr == null)
-        {
-            Helper.PrintToLog("Can't Lock Spell p2Ptr is null");
-            return;
-        }
-
         p1Ptr += byteOffset;
         p2Ptr += byteOffset;
 
-        *p1Ptr &= unchecked((byte)~(byte)(1 << bitOffset));
-        *p2Ptr &= unchecked((byte)~(byte)(1 << bitOffset));
+        Helper.ClearBit(p1Ptr, bitOffset);
+        Helper.ClearBit(p2Ptr, bitOffset);
     }
 
     // Helper function that locks a Global spell. Used when switching game states, changing characters, or in lessons
@@ -631,13 +609,7 @@ public class SpellHandler
 
         byte* ptr = SpellBaseAddress + byteOffset;
 
-        if (ptr == null)
-        {
-            Helper.PrintToLog("SpellBaseAddress: null pointer");
-            return;
-        }
-
-        *ptr &= unchecked((byte)~(byte)(1 << bitOffset));
+        Helper.ClearBit(ptr, bitOffset);
     }
 
     // This is a helper function to get the pointer to the active character's spell array (minfig file)
@@ -736,14 +708,15 @@ public class SpellHandler
     private static unsafe void ResetSpellsInMemory(byte* address)
     {
         byte* y5GhostPtr = HubHandler.GhostPathBaseAddress + 0x20;
+        bool isDadaCompleted = Helper.IsBitSet(y5GhostPtr, 2) && Mod.LHP2_AP!.IsLocationChecked(1007);
         for (int i = 0; i < 7; i++)
         {
             byte* pointer = address + i;
             *pointer = DefaultGlobalSpellMask[i];
-            if (i == 5 && (*y5GhostPtr & (1 << 2)) != 0 && Mod.LHP2_AP!.IsLocationChecked(1007))
+            if (i == 5 && isDadaCompleted)
             {
                 // Unlocks DADA. We specially update this here because it will make you time travel the first time loading if not
-                *pointer |= 1 << 6;
+                Helper.SetBit(pointer, 6);
             }
         }
     }
@@ -775,11 +748,11 @@ public class SpellHandler
             if (HubHandler.HubBaseAddress != null)
             {
                 byte* darkMagic = HubHandler.HubBaseAddress + 0x19B * 4 + 2;
-                *darkMagic |= 1 << 0;
+                Helper.ClearByte(darkMagic);
 
                 // Make sure that the hogwarts path cauldron is open and able to be used
                 byte* hogPathCauldron = darkMagic + 0x900;
-                *hogPathCauldron |= 1 << 2;
+                Helper.SetBit(hogPathCauldron, 2);
             }
         }
     }
@@ -790,15 +763,12 @@ public class SpellHandler
         byte* p1SpellPTR = GetActiveSpellPointer(true);
         byte* p2SpellPTR = GetActiveSpellPointer(false);
 
-        if (p1SpellPTR == null || p2SpellPTR == null)
-            return;
-
         for (int i = 0; i < 7; i++)
         {
             byte* activePTR = p1SpellPTR + i;
-            *activePTR = 0;
+            Helper.ClearByte(activePTR);
             byte* activePTR2 = p2SpellPTR + i;
-            *activePTR2 = 0;
+            Helper.ClearByte(activePTR2);
         }
     }
 
@@ -941,8 +911,9 @@ public class SpellHandler
     public static unsafe int CheckPolyjuiceUnlock(int eax)
     {
         byte* y5GhostPtr = HubHandler.GhostPathBaseAddress + 0x20;
+        bool isDadaIncomplete = Helper.IsBitUnset(y5GhostPtr, 2) || !Mod.LHP2_AP!.IsLocationChecked(1007);
         int value = eax;
-        if (Mod.LHP2_AP!.CountItemsReceivedWithId(1000) == 0 || !Mod.LHP2_AP!.IsLocationChecked(1007) || (*y5GhostPtr & (1 << 2)) == 0)
+        if (Mod.LHP2_AP!.CountItemsReceivedWithId(1000) == 0 || isDadaIncomplete)
         {
             value &= ~(1 << 26);
         }
@@ -957,7 +928,7 @@ public class SpellHandler
     private static unsafe void AstronomyTowerLogic()
     {
         byte* darkMagic = HubHandler.HubBaseAddress + 0x19B * 4 + 2;
-        *darkMagic &= unchecked((byte)~(1 << 0)); // Lock Dark Magic
+        Helper.ClearBit(darkMagic, 0);
     }
 
     // Certain maps require additional changes or updates to function properly. We handle those cases here
@@ -975,36 +946,44 @@ public class SpellHandler
         byte* y6GhostPtr2 = HubHandler.GhostPathBaseAddress + 0x35;
         byte* y7GhostPtr = HubHandler.GhostPathBaseAddress + 0x48;
 
+        bool isDadaIncomplete = Helper.IsBitUnset(y5GhostPtr, 2) || !Mod.LHP2_AP!.IsLocationChecked(1007);
+
         switch (map)
         {
             // DADA Banned Lesson
-            case 301 when !Mod.LHP2_AP!.IsLocationChecked(1007) || (*y5GhostPtr & (1 << 2)) == 0:
-                LockGlobalSpell(46); // Ensure lesson can be beaten since game doesn't like when you already have it
+            case 301 when isDadaIncomplete:
+                // Ensure lesson can be beaten since game doesn't like when you already have it
+                LockGlobalSpell(46);
                 break;
             case 301:
-                UnlockSpell(20, Mod.GameInstance!.CurrentP1CharID, Mod.GameInstance!.CurrentP2CharID); // Unlock Pets since it is needed to leave the room
+                // Unlock Pets since it is needed to leave the room
+                UnlockSpell(20, Mod.GameInstance!.CurrentP1CharID, Mod.GameInstance!.CurrentP2CharID);
                 break;
-            case 303 when (*y5GhostPtr2 & (1 << 6)) == 0 && (*y5GhostPtr2 & (1 << 3)) != 0:
-                UnlockGlobalSpell(28); // Unlock Focus since the game likes to constantly unlock it if you renter this map
+            case 303 when Helper.IsBitUnset(y5GhostPtr2, 6) && Helper.IsBitSet(y5GhostPtr2, 3):
+                // Unlock Focus since the game likes to constantly unlock it if you renter this map
+                UnlockGlobalSpell(28);
                 break;
             // Thestral Flying Lesson
-            case 295 when !Mod.LHP2_AP!.IsLocationChecked(1008) || (*y5GhostPtr & (1 << 3)) == 0:
-                LockGlobalSpell(43); // Flying the thestral during the lesson can cause issues
+            case 295 when !Mod.LHP2_AP!.IsLocationChecked(1008) || Helper.IsBitUnset(y5GhostPtr, 3):
+                // Flying the thestral during the lesson can cause issues
+                LockGlobalSpell(43);
                 break;
             // Aguamenti Lesson
-            case 195 when !Mod.LHP2_AP!.IsLocationChecked(1020) || (*y6GhostPtr & (1 << 7)) == 0:
-                LockGlobalSpell(27); // Ensure lesson can be beaten since game doesn't like when you already have it
+            case 195 when !Mod.LHP2_AP!.IsLocationChecked(1020) || Helper.IsBitUnset(y6GhostPtr, 7):
+                // Ensure lesson can be beaten since game doesn't like when you already have it
+                LockGlobalSpell(27);
                 break;
             // Reducto Lesson
-            case 196 when !Mod.LHP2_AP!.IsLocationChecked(1021) || (*y6GhostPtr2 & (1 << 1)) == 0:
-                LockGlobalSpell(30); // Ensure lesson can be beaten since game doesn't like when you already have it
+            case 196 when !Mod.LHP2_AP!.IsLocationChecked(1021) || Helper.IsBitUnset(y5GhostPtr2, 1):
+                // Ensure lesson can be beaten since game doesn't like when you already have it
+                LockGlobalSpell(30);
                 break;
             // Draught Lesson
-            case 197 when !Mod.LHP2_AP!.IsLocationChecked(1018) || (*y6GhostPtr & (1 << 4)) == 0:
-                // Due to the order of operations, if this variable isn't set, the game thinks that you aren't the lesson if you enter with draught so the cauldron is closed if we lock the spell.
+            case 197 when !Mod.LHP2_AP!.IsLocationChecked(1018) || Helper.IsBitUnset(y6GhostPtr, 4):
+                // If this variable isn't set, the game thinks that you aren't the lesson 
                 // We need to do this or the cutscene can play way later than intended
-                int* lessonVariable = (int*)Addr.LessonVariable;
-                *lessonVariable = 0x2A;
+                byte* lessonVariable = (byte*)Addr.LessonVariable;
+                Helper.SetByte(lessonVariable, 0x2A);
                 LockGlobalSpell(42);
                 break;
             // Hogsmeade Station in Y6 (Specs Lesson)
@@ -1020,8 +999,8 @@ public class SpellHandler
                 LockActiveSpell(51); // Lock Bag cause SIP doesn't work until Y7
                 break;
             // London when Apparition is supposed to be unlocked
-            case 103 when !Mod.LHP2_AP!.IsLocationChecked(1027) || (*y7GhostPtr & (1 << 2)) == 0:
-                UnlockGlobalSpell(45); // Unlock Apparition since the game doesn't like when you already have it
+            case 103 when !Mod.LHP2_AP!.IsLocationChecked(1027) || Helper.IsBitUnset(y7GhostPtr, 2):
+                UnlockGlobalSpell(45); // Unlock Apparition since the game will constantly give it to you
                 break;
             // Delum & Herm Bag
             case 166:
