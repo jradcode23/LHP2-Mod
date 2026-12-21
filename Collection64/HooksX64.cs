@@ -170,6 +170,9 @@ internal static unsafe class HooksX64
         // Knockback taken: after the effect call, the player is in RBX (ESI on 32-bit)
         Hook(hooks, "Hook_SendKnockback", AsmHookBehaviour.ExecuteAfter,
             Call((nint)(delegate* unmanaged<nint, void>)&OnSendKnockback, [$"mov rcx, {SavedRbx}"]));
+        // Map change after a cutscene: after "mov edx, eax ; cmp r15d, eax", EDX is the map to load
+        Hook(hooks, "Hook_CutsceneMap", AsmHookBehaviour.ExecuteAfter,
+            Call((nint)(delegate* unmanaged<int, ulong>)&OnCutsceneMap, ["mov ecx, dword [rbx+0x28]"], returnInto: SavedRdx));
     }
 
     private static void Hook(IReloadedHooks? hooks, string site, AsmHookBehaviour behaviour, string[] asm)
@@ -370,6 +373,12 @@ internal static unsafe class HooksX64
 
     [UnmanagedCallersOnly]
     private static void OnSendKnockback(nint player) { try { First(); Game.HandleSendPlayerKnockback((nuint)player); } catch (Exception ex) { Error(ex); } }
+
+    [UnmanagedCallersOnly]
+    private static ulong OnCutsceneMap(int mapId)
+    {
+        try { First(); return (uint)Game.OnCheckCutsceneMap(mapId); } catch (Exception ex) { Error(ex); return (uint)mapId; }
+    }
 
     [UnmanagedCallersOnly]
     private static void OnInterruptedMessage(int timerAlreadyReset)
