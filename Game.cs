@@ -2166,7 +2166,9 @@ public class Game
     private static long _lastAnsweredTime;
     private static nint _travelAnswerText;
 
-    // Accepted codes get their text on the code screen; refused ones explain why in a message
+    private const float CodeTextSeconds = 5f; // same as the game's accepted codes
+
+    // Refused codes explain why under the code and in a message, with the game's refusal sound
     private static unsafe bool AnswerTravelCode(string code, int mapID, nint* text)
     {
         if (_travelAnswerText == 0)
@@ -2174,20 +2176,23 @@ public class Game
         string? refusal = HubHandler.FastTravelBlocker(code);
         if (refusal != null)
         {
-            // Held or repeated confirms ask again: one message until 2 s of quiet
-            long now = Environment.TickCount64;
-            if (now - _lastAnsweredTime <= 2000)
-            {
-                Helper.PrintToLog("Refused to print message due to time since request");
-                return false;
-            }
-            _lastAnsweredTime = now;
-            Helper.PrintToLog("Not refusing to print");
-            HintSystem.EnqueueMessage(refusal, 0);
+            // The game clears the text on every confirm and only starts its timer for accepted codes
             HintSystem.WriteTextToMemory($"{refusal}.", (nuint)_travelAnswerText);
             if (text != null)
+            {
                 *text = _travelAnswerText;
-            return true;
+                if (Addr.CodeTextTimer != 0)
+                    *(float*)Addr.CodeTextTimer = CodeTextSeconds;
+            }
+
+            // Held or repeated confirms ask again: at most one message every 2 s
+            long now = Environment.TickCount64;
+            if (now - _lastAnsweredTime > 2000)
+            {
+                _lastAnsweredTime = now;
+                HintSystem.EnqueueMessage(refusal, 0);
+            }
+            return false;
         }
 
         return true;

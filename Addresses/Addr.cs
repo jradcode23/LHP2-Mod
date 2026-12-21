@@ -18,6 +18,7 @@ internal static class Addr
     public static nuint CheatBasePtr => V(0xB06F2C, "CheatBase");
     public static nuint N0CUT5String => V(0x8968A4, "N0CUT5String");
     public static nuint CheatInput => V(0xC575E0, "CheatInput");
+    public static nuint CodeTextTimer => V(0xC575F0, "CheatInput", 0xC); // float, seconds left
     public static nuint CheatCodeCallback => V(0xC575F8, "CheatCodeCallback"); // unknown-code hook
     public static nuint CauldronPtr => V(0xC54290, "Cauldron");
     public static nuint MenuIdGlobal => Is64 ? Addr64.Get("MenuIdGlobal") : 0; // 64-bit only
