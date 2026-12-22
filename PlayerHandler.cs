@@ -27,9 +27,10 @@ public record class ReceivedEffect(string Reason, EffectType PlayerEffect)
     public EffectType PlayerEffect = PlayerEffect;
 }
 
-public unsafe class Player(byte* BaseAddress, int amnesty)
+public unsafe class Player(byte* address)
 {
-    // Memory offsets for the Player struct (they differ on the Collection, see Off)
+    // Offsets to the player stucture in memory
+    // They are different on between the 32 & 64 bit versions
     private static int PlayerStateOffset1 => Off.PlayerStateEffect;
     private static int PlayerStateOffset2 => Off.PlayerStateAnimation;
     private static int PlayerEffectTimerOffset => Off.PlayerEffectTimer;
@@ -40,14 +41,130 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
     private static int PlayerDamageInvulnerabilityTimerOffset => Off.PlayerInvulnerabilityTimer;
     private static int PlayerDeathValueOffset => Off.PlayerDeathValue;
 
-    // Pointers to the Relevant Addresses in the Player Struct
-    private byte* PlayerBaseAddress = BaseAddress;
-    private byte* PointerToPlayerStruct => *(byte**)PlayerBaseAddress;
-    private ushort* PlayerStateEffect => (ushort*)(PointerToPlayerStruct + PlayerStateOffset1); // This seems to be effect that the player receives
-    private ushort* PlayerStateAnimation => (ushort*)(PointerToPlayerStruct + PlayerStateOffset2); // This seems to be how the player is animation of the effect
-    private float* PlayerEffectTimer => (float*)(PointerToPlayerStruct + PlayerEffectTimerOffset); // This seems to be how long the effect/animation lasts (excluding death)
-    private byte* PlayerMaxHealth => PointerToPlayerStruct + PlayerMaxHealthOffset;
-    // private byte* PlayerCurrentHealth => PointerToPlayerStruct + PlayerCurrentHealthOffset; // Keeping for Damage Link in the future
+    private readonly byte* BaseAddress = address;
+    private byte* PlayerStruct => *(byte**)BaseAddress;
+    // This seems to be effect that the player receives
+    private ushort* PlayerStateEffect => (ushort*)(PlayerStruct + PlayerStateOffset1);
+    // This seems to be how the player is animation of the effect
+    private ushort* PlayerStateAnimation => (ushort*)(PlayerStruct + PlayerStateOffset2);
+    // This seems to be how long the effect/animation lasts (excluding death)
+    private float* PlayerEffectTimer => (float*)(PlayerStruct + PlayerEffectTimerOffset);
+    // This is the player's max health
+    private byte* PlayerMaxHealth => PlayerStruct + PlayerMaxHealthOffset;
+    // Player's Current Health TODO: Keeping for future damage link
+    // private byte* PlayerCurrentHealth => PointerToPlayerStruct + PlayerCurrentHealthOffset; 
+
+    public byte* GetAddress()
+    {
+        return PlayerStruct;
+    }
+
+    // This function checks the different player variables and states to determine if we can kill the player or give a negative effect.
+    internal bool CanPlayerReceiveNegativeEffect(bool checkScreen = true)
+    {
+        if (BaseAddress == null || PlayerStruct == null)
+        {
+            Helper.PrintToLog("Cannot receive negative effect: PointerToPlayerStruct is null.");
+            return false;
+        }
+
+        // Check to see if the player has another animation rn (can be jumping, doesn't count walking/running)
+        if (*PlayerStateAnimation != (ushort)EffectType.Default) // Player isn't performing any animation
+        {
+            return false;
+        }
+
+        byte* isPlayerDead = PlayerStruct + PlayerDespawnedStateOffset;
+        if (*isPlayerDead == 3) // 3 indicates the player is despawned. Lasts just as long as the respawn timer
+        {
+            return false;
+        }
+
+        byte* isPlayerControllable = PlayerStruct + PlayerControlFlagsOffset;
+        if (Helper.IsBitSet(isPlayerControllable, 3))
+        {
+            return false;
+        }
+
+        // Player has less than 8 health, which means they are on a rideable
+        if (*PlayerMaxHealth < 8)
+        {
+            return false;
+        }
+
+        // We don't want the player to die during a duel, so check if the camera state indicates a duel
+        byte* duelingCameraState = *(byte**)Addr.DuelCameraPtr + Off.DuelCameraState;
+        if (*duelingCameraState == 1)
+        {
+            return false;
+        }
+
+        // Check if the player spawn timer is running (only care if it is higher than 2)
+        float* damageInvulnerabilityTimer = (float*)(PlayerStruct + PlayerDamageInvulnerabilityTimerOffset);
+        if (*damageInvulnerabilityTimer > 2) // Set to 2 cause changing map is 3 seconds and changing character is 2.5 seconds
+        {
+            return false;
+        }
+
+        // Check if there is anything else on screen (i.e., hub cutscene, etc.)
+        // checkScreen false: the death message itself is on screen when the deferred death runs
+        if (checkScreen)
+        {
+            (bool nothingOnScreen, bool hubCutscene) = HintSystem.GetScreenAndCutsceneState();
+            if (!nothingOnScreen || !hubCutscene)
+            {
+                return false;
+            }
+        }
+
+        int deathValue = *(int*)(PlayerStruct + PlayerDeathValueOffset);
+        ushort shortDeathValue = (ushort)(deathValue & 0xFFFF);
+        if (shortDeathValue == 0x300 || shortDeathValue == 0x301 || shortDeathValue == 0x302)
+        {
+            if (checkScreen)
+                Helper.PrintToLog("Player can Receive Effect");
+            return true;
+        }
+        Helper.PrintToLog("All Checks failed. Can't queue");
+        return false;
+    }
+
+    internal bool IsPlayerNull()
+    {
+        if (BaseAddress == null || PlayerStruct == null)
+        {
+            Helper.PrintToLog("Cannot receive negative effect: Player is null.");
+            return true;
+        }
+        return false;
+    }
+
+    // Writes to the "type of effect" received by the player and sets the timer
+    internal void WriteToPlayerEffectState(EffectType EffectType, float time, EffectType Animation = EffectType.GivePlayerEffect)
+    {
+        if (!IsPlayerNull())
+        {
+            *PlayerStateEffect = (ushort)EffectType;
+            *PlayerEffectTimer = time;
+            WriteToPlayerAnimationState(Animation);
+        }
+    }
+
+    // Writes to the "Animation" address state
+    internal void WriteToPlayerAnimationState(EffectType value)
+    {
+        if (!IsPlayerNull())
+            *PlayerStateAnimation = (ushort)value;
+    }
+}
+
+public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte* P3BaseAddress, int amnesty)
+{
+    private readonly Player Player1 = new(P1BaseAddress);
+    private readonly Player Player2 = new(P2BaseAddress);
+    // Player3 should be null when in level which our write to state should catch & skip
+    private readonly Player Player3 = new(P3BaseAddress);
+
 
     // Lock and Variable to ensure that Deaths aren't sent when we receive death
     private readonly object _receivedDeathLock = new();
@@ -58,6 +175,9 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
     private readonly Queue<ReceivedEffect> _inboundEffectQueue = new();
     private readonly object _inboundEffectQueueLock = new();
     private bool _isProcessingInboundQueue;
+
+    private const float TrapTime = 5f;
+    private const float KnockbackTime = 1f;
 
     public void QueueInboundEffect(string cause, EffectType effectType)
     {
@@ -87,6 +207,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
             ReceivedEffect? nextEffect;
             lock (_inboundEffectQueueLock)
             {
+                // Check to see if there is anything in the queue and dequeue if there is
                 if (_inboundEffectQueue.Count == 0)
                 {
                     _isProcessingInboundQueue = false;
@@ -96,32 +217,35 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
                 nextEffect = _inboundEffectQueue.Dequeue();
             }
 
-            if (!CanPlayerReceiveNegativeEffect())
+            // Check if player 1 & player 2 can receive the effect
+            if (!Player1.CanPlayerReceiveNegativeEffect() || !Player2.CanPlayerReceiveNegativeEffect())
             {
                 lock (_inboundEffectQueueLock)
                 {
                     _inboundEffectQueue.Enqueue(nextEffect);
                 }
-
                 Thread.Sleep(100);
                 continue;
             }
 
+            // If it is a deathlink, kill the player
             if (nextEffect.PlayerEffect == EffectType.KillPlayer)
             {
                 ProcessInboundDeathLink(nextEffect.Reason);
+                continue;
             }
-            if (Traps.Contains(nextEffect.PlayerEffect))
-            {
-                *PlayerStateEffect = (ushort)nextEffect.PlayerEffect;
-                *PlayerEffectTimer = 5;
-                WriteToPlayerAnimationState((ushort)EffectType.GivePlayerEffect);
-            }
+
+            // Determine the time length based on the type
+            float time = Traps.Contains(nextEffect.PlayerEffect) ? TrapTime : KnockbackTime;
+
+            // Give Player1 & Player2 the effect.
+            Player1.WriteToPlayerEffectState(nextEffect.PlayerEffect, time);
+            Player2.WriteToPlayerEffectState(nextEffect.PlayerEffect, time);
+            Player3.WriteToPlayerEffectState(nextEffect.PlayerEffect, time);
+
+            // If it is a knockback, print the message in game
             if (Knockback.Contains(nextEffect.PlayerEffect))
             {
-                *PlayerStateEffect = (ushort)nextEffect.PlayerEffect;
-                *PlayerEffectTimer = 1;
-                WriteToPlayerAnimationState((ushort)EffectType.GivePlayerEffect);
                 HintSystem.AddInterruptedMessageToFront(nextEffect.Reason, 0);
             }
         }
@@ -135,6 +259,7 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         }
         string deathLinkMessage = reason;
 
+        // If player still has amnesty, skip the death
         if (_receiveDeathAmnesty > 0)
         {
             _receiveDeathAmnesty--;
@@ -152,14 +277,17 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         KillPlayer();
     }
 
+    // This function dicatates what we want to happen when a Death is received
     public void ReceiveDeathLink(string reason)
     {
         QueueInboundEffect(reason, EffectType.KillPlayer);
         Helper.PrintToLog($"Death Link queued: {reason}.");
     }
 
+    // This function dictates what we want to happen when a knockback is received
     public void ReceiveKnockbackLink(string reason)
     {
+        // Choose a random knockback effect
         EffectType random = Knockback[Random.Shared.Next(Knockback.Length)];
         QueueInboundEffect(reason, random);
         Helper.PrintToLog($"Knockback Link queued: {reason}");
@@ -181,59 +309,6 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         Helper.PrintToLog($"Trap queued. ID: {itemID}");
     }
 
-    // checkScreen false: the death message itself is on screen when the deferred death runs
-    private bool CanPlayerReceiveNegativeEffect(bool checkScreen = true)
-    {
-        if (PointerToPlayerStruct == null)
-        {
-            // Helper.PrintToLog("Cannot receive negative effect: PointerToPlayerStruct is null.");
-            return false;
-        }
-        if (*PlayerStateAnimation != (ushort)EffectType.Default) // Player isn't performing any animation
-        {
-            return false;
-        }
-        byte* isPlayerDead = PointerToPlayerStruct + PlayerDespawnedStateOffset;
-        if (*isPlayerDead == 3) // 3 indicates the player is despawned. Lasts just as long as the respawn timer
-        {
-            return false;
-        }
-        byte isPlayerControllable = *(PointerToPlayerStruct + PlayerControlFlagsOffset);
-        if ((isPlayerControllable & (1 << 3)) != 0)
-        {
-            return false;
-        }
-        if (*PlayerMaxHealth < 8) // Player has less than 8 health, which means they are on a rideable
-        {
-            return false;
-        }
-        byte* duelingCameraState = *(byte**)Addr.DuelCameraPtr + Off.DuelCameraState;
-        if (*duelingCameraState == 1) // Player is in a duel, which means they can't die
-        {
-            return false;
-        }
-        float* damageInvulnerabilityTimer = (float*)(PointerToPlayerStruct + PlayerDamageInvulnerabilityTimerOffset);
-        if (*damageInvulnerabilityTimer > 2) // Set to 2 cause changing map is 3 seconds and changing character is 2.5 seconds
-        {
-            return false;
-        }
-        if (checkScreen)
-        {
-            (bool nothingOnScreen, bool hubCutscene) = HintSystem.GetScreenAndCutsceneState();
-            if (!nothingOnScreen || !hubCutscene)
-            {
-                return false;
-            }
-        }
-        int deathValue = *(int*)(PointerToPlayerStruct + PlayerDeathValueOffset);
-        if ((deathValue & 0xFFFF) == 0x300)
-        {
-            if (checkScreen)
-                Helper.PrintToLog("Player can Receive Effect");
-            return true;
-        }
-        return false;
-    }
 
     public void KillPlayer()
     {
@@ -250,11 +325,6 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
             // var damagePlayer = Mod._hooks!.CreateWrapper<DamagePlayer>((long)(Mod.BaseAddress + 0x416A20), out damagePlayerAddress);
             // damagePlayer(playerAddress, 8);
 
-            // var playerDeathFunction = Mod._hooks!.CreateWrapper<Game.KillPLayer>(
-            //     (long)(Mod.BaseAddress + 0x3F8320),
-            //     out nint deathWrapperAddress
-            // );
-
             var reduceStudTotalFunction = Mod._hooks!.CreateWrapper<Game.LoseStuds>(
                 (long)Addr.LoseStudsFunction,
                 out nint loseStudsAddress
@@ -265,61 +335,63 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
                 out nint spawnStudsAddress
             );
 
-            // Mod.Logger!.WriteLine($"Player Death Function Address: 0x{(nuint)deathWrapperAddress:X}");
-            Mod.Logger!.WriteLine($"Player Lose Studs Function Address: 0x{(nuint)loseStudsAddress:X}");
-            Mod.Logger!.WriteLine($"Player Spawn Studs Function Address: 0x{(nuint)spawnStudsAddress:X}");
-
-            if (PointerToPlayerStruct == null)
-            {
-                Mod.Logger!.WriteLine("KillPlayer aborted: PointerToPlayerStruct is null.");
-                return;
-            }
+            // Helper.PrintToLog($"Player Death Function Address: 0x{(nuint)deathWrapperAddress:X}");
+            Helper.PrintToLog($"Player Lose Studs Function Address: 0x{(nuint)loseStudsAddress:X}");
+            Helper.PrintToLog($"Player Spawn Studs Function Address: 0x{(nuint)spawnStudsAddress:X}");
 
             if (reduceStudTotalFunction == null)
             {
-                Mod.Logger!.WriteLine("KillPlayer aborted: LoseStuds wrapper is null.");
+                Helper.PrintToLog("KillPlayer aborted: LoseStuds wrapper is null.");
                 return;
             }
 
             if (spawnStudFunction == null)
             {
-                Mod.Logger!.WriteLine("KillPlayer aborted: StudDropSpawner wrapper is null.");
+                Helper.PrintToLog("KillPlayer aborted: StudDropSpawner wrapper is null.");
                 return;
             }
 
-            Mod.Logger!.WriteLine($"Player Struct Address: 0x{(nuint)PointerToPlayerStruct:X}");
+            byte* player1Address = Player1.GetAddress();
+            byte* player2Address = Player2.GetAddress();
 
-            uint studsLost = reduceStudTotalFunction((int)PointerToPlayerStruct, 1);
-            Mod.Logger!.WriteLine($"Player Studs Lost: {studsLost}");
-            // playerDeathFunction((int)PointerToPlayerStruct, 5, 0, 1, 0, 0); // Removed for now, was randomly crashing. It seemed to be corrupting other function call addresses
+            // if (player1Address == null || player2Address == null)
+            // {
+            //     Helper.PrintToLog("KillPlayer aborted: PointerToPlayerStruct is null.");
+            // }
 
-            WriteToPlayerAnimationState((ushort)EffectType.KillPlayer);
+            // Get number of studs lost, only cause Player 1 to lose studs
+            uint studsLost = reduceStudTotalFunction((int)player1Address, 1);
+            Helper.PrintToLog($"Player Studs Lost: {studsLost}");
+
+            Player1.WriteToPlayerAnimationState(EffectType.KillPlayer);
+            Player2.WriteToPlayerAnimationState(EffectType.KillPlayer);
+            Player3.WriteToPlayerAnimationState(EffectType.KillPlayer);
 
             if (studsLost == 0)
             {
-                Mod.Logger!.WriteLine("No studs lost, skipping stud spawn.");
+                Helper.PrintToLog("No studs lost, skipping stud spawn.");
                 return;
             }
 
             int worldObj = *(int*)Addr.WorldObjectPtr;
-            Mod.Logger!.WriteLine($"World Object: 0x{(nuint)worldObj:X}");
+            Helper.PrintToLog($"World Object: 0x{(nuint)worldObj:X}");
 
             uint studLow = studsLost;
             uint studHigh = 0; // Current setup has stud loss capped at 2k (I think) so this should never be needed
 
-            IntPtr unknownPlayerPtr0 = (int)PointerToPlayerStruct + Off.PlayerStudDropPosition;
+            IntPtr unknownPlayerPtr0 = (int)player1Address + Off.PlayerStudDropPosition;
 
             if (unknownPlayerPtr0 == IntPtr.Zero)
             {
-                Mod.Logger!.WriteLine("KillPlayer aborted: unknownPlayerPtr0 is null.");
+                Helper.PrintToLog("KillPlayer aborted: unknownPlayerPtr0 is null.");
                 return;
             }
 
-            int unknownPlayerInt = *(PointerToPlayerStruct + Off.PlayerDeathValue);
-            float unknownPlayerFloat = *(float*)(PointerToPlayerStruct + Off.PlayerStudDropFloat);
-            Mod.Logger!.WriteLine($"Unknown Player Ptr0: 0x{(nuint)unknownPlayerPtr0:X}");
-            Mod.Logger!.WriteLine($"Unknown Player Int: {unknownPlayerInt}");
-            Mod.Logger!.WriteLine($"Unknown Player Float: {unknownPlayerFloat}");
+            int unknownPlayerInt = *(player1Address + Off.PlayerDeathValue);
+            float unknownPlayerFloat = *(float*)(player1Address + Off.PlayerStudDropFloat);
+            Helper.PrintToLog($"Unknown Player Ptr0: 0x{(nuint)unknownPlayerPtr0:X}");
+            Helper.PrintToLog($"Unknown Player Int: {unknownPlayerInt}");
+            Helper.PrintToLog($"Unknown Player Float: {unknownPlayerFloat}");
 
             spawnStudFunction(
                 worldObj, studLow, studHigh, 0, 0, 0,
@@ -329,8 +401,8 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         }
         catch (Exception ex)
         {
-            Mod.Logger!.WriteLine($"Exception during KillPlayer: {ex.Message}");
-            Mod.Logger!.WriteLine($"Stack Trace: {ex.StackTrace}");
+            Helper.PrintToLog($"Exception during KillPlayer: {ex.Message}");
+            Helper.PrintToLog($"Stack Trace: {ex.StackTrace}");
         }
     }
 
@@ -350,14 +422,17 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
     {
         if (!_pendingKill64)
             return;
-        if (PointerToPlayerStruct == null)
+        byte* player1Address = Player1.GetAddress();
+        byte* player2Address = Player1.GetAddress();
+        if (player1Address == null || player2Address == null)
         {
             _pendingKill64 = false;
-            Mod.Logger!.WriteLine("KillPlayer aborted: PointerToPlayerStruct is null.");
+            Helper.PrintToLog("KillPlayer aborted: PointerToPlayerStruct is null.");
             return;
         }
+
         // Deferred past a menu or a load: the player may no longer be able to die, retry next frame
-        if (!CanPlayerReceiveNegativeEffect(checkScreen: false))
+        if (!Player1.CanPlayerReceiveNegativeEffect(checkScreen: false) || !Player2.CanPlayerReceiveNegativeEffect(checkScreen: false))
             return;
         _pendingKill64 = false;
         try
@@ -365,30 +440,34 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
 
             if (Addr.LoseStudsFunction == 0 || Addr.StudDropSpawnerFunction == 0 || Addr.WorldObjectPtr == 0)
             {
-                Mod.Logger!.WriteLine("LoseStuds, StudDropSpawner or the world object not found: death only.");
-                WriteToPlayerAnimationState((ushort)EffectType.KillPlayer);
+                Helper.PrintToLog("LoseStuds, StudDropSpawner or the world object not found: death only.");
+                Player1.WriteToPlayerAnimationState(EffectType.KillPlayer);
+                Player2.WriteToPlayerAnimationState(EffectType.KillPlayer);
+                Player3.WriteToPlayerAnimationState(EffectType.KillPlayer);
                 return;
             }
 
             var loseStuds = (delegate* unmanaged<nint, int, ulong>)Addr.LoseStudsFunction;
-            ulong studsLost = loseStuds((nint)PointerToPlayerStruct, 1);
-            Mod.Logger!.WriteLine($"Player Studs Lost: {studsLost}");
+            ulong studsLost = loseStuds((nint)player1Address, 1);
+            Helper.PrintToLog($"Player Studs Lost: {studsLost}");
 
-            WriteToPlayerAnimationState((ushort)EffectType.KillPlayer);
+            Player1.WriteToPlayerAnimationState(EffectType.KillPlayer);
+            Player2.WriteToPlayerAnimationState(EffectType.KillPlayer);
+            Player3.WriteToPlayerAnimationState(EffectType.KillPlayer);
 
             nint worldObj = *(nint*)Addr.WorldObjectPtr;
             if (studsLost == 0 || worldObj == 0)
                 return;
 
-            nint studDropPosition = (nint)(PointerToPlayerStruct + Off.PlayerStudDropPosition);
-            int deathValue = *(PointerToPlayerStruct + Off.PlayerDeathValue);
-            float playerFloat = *(float*)(PointerToPlayerStruct + Off.PlayerStudDropFloat);
+            nint studDropPosition = (nint)(player1Address + Off.PlayerStudDropPosition);
+            int deathValue = *(player1Address + Off.PlayerDeathValue);
+            float playerFloat = *(float*)(player1Address + Off.PlayerStudDropFloat);
             var spawner = (delegate* unmanaged<nint, ulong, int, long, uint, long, long, long, int, float, float, long, int, int, byte, byte, int, void>)Addr.StudDropSpawnerFunction;
             spawner(worldObj, studsLost, 0, 0, 0, studDropPosition, 0, 0, deathValue, 1.0f, playerFloat, 0, 1, 0, 0, 0, 0);
         }
         catch (Exception ex)
         {
-            Mod.Logger!.WriteLine($"Exception during KillPlayer: {ex.Message}");
+            Helper.PrintToLog($"Exception during KillPlayer: {ex.Message}");
         }
     }
 
@@ -401,16 +480,6 @@ public unsafe class Player(byte* BaseAddress, int amnesty)
         }.Start();
     }
 
-    private void WriteToPlayerAnimationState(ushort value)
-    {
-        if (PointerToPlayerStruct == null)
-        {
-            Mod.Logger?.WriteLine("WriteToPlayerState aborted: PointerToPlayerStruct is null.");
-            return;
-        }
-
-        *PlayerStateAnimation = value;
-    }
 
     // Functions and variables relating to sending deaths when the player dies
     private readonly Queue<int> _outboundDeathLinkQueue = new();

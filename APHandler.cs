@@ -283,7 +283,7 @@ public class APHandler(string server, int port, string slot, string password)
             }
 
             // If the player is controllable, we give them studs, any spells/abilities, Traps, and Horcruxes
-            if (Game.IsPlayerControllable() && Mod.GameInstance!.Player1 != null)
+            if (Game.IsPlayerControllable() && Mod.GameInstance!.Players != null)
             {
                 // Handle Spells/Abilities
                 if (itemID >= Game.SpellPurchOffset)
@@ -424,7 +424,7 @@ public class APHandler(string server, int port, string slot, string password)
         {
             if (_queuedItems.TryPeek(out var itemID))
             {
-                if (Game.IsPlayerControllable() && Mod.GameInstance!.Player1 != null)
+                if (Game.IsPlayerControllable() && Mod.GameInstance!.Players != null)
                 {
                     if (_queuedItems.TryDequeue(out itemID))
                     {
@@ -688,7 +688,7 @@ public class APHandler(string server, int port, string slot, string password)
                     ? causeObj?.ToString() ?? $"Death Received from {source}"
                     : $"Death Received from {source}";
 
-                Mod.GameInstance!.Player1?.ReceiveDeathLink(cause);
+                Mod.GameInstance!.Players?.ReceiveDeathLink(cause);
             });
         if (Mod.Configuration?.ArchipelagoOptions.KnockbackLink == Config.KnockbackLinkTag.On)
             ProcessBouncePacket(packet, "KnockbackLink", ref LastReceivedKnockback, ref LastReceivedKnockSource, (source, data) =>
@@ -696,7 +696,7 @@ public class APHandler(string server, int port, string slot, string password)
                 var cause = data.TryGetValue("cause", out var causeObj)
                 ? causeObj?.ToString() ?? $"Knockback Received from {source}"
                 : $"Knockback Received from {source}";
-                Mod.GameInstance!.Player1?.ReceiveKnockbackLink(cause);
+                Mod.GameInstance!.Players?.ReceiveKnockbackLink(cause);
             });
     }
 

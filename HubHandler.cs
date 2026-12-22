@@ -383,7 +383,7 @@ public class HubHandler
 
         while (*address < itemCount)
         {
-            if (Mod.GameInstance!.Player1 == null)
+            if (Mod.GameInstance!.Players == null)
             {
                 Mod.LHP2_AP!.EnqueueInstantItem(itemID);
                 return;
@@ -395,7 +395,7 @@ public class HubHandler
             }
             else
             {
-                Mod.GameInstance!.Player1.ReceiveTrap(itemID);
+                Mod.GameInstance!.Players.ReceiveTrap(itemID);
             }
             *address += 1;
         }

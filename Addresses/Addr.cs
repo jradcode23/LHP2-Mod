@@ -37,6 +37,7 @@ internal static class Addr
     // ---------------------------------------------------------------- characters / players
     public static nuint Player1Ptr => V(0xC53930, "Player1");
     public static nuint Player2Ptr => V(0xC53934, "Player2");
+    public static nuint Player3Ptr = V(0xC53938, "Player3");
     // Player 2 opening the Polyjuice pot; 64-bit: the pot loops over Player1/Player2
     public static nuint CauldronPlayer2Ptr => Is64 ? Addr64.Get("Player2") : Mod.BaseAddress + 0xC5D68C;
     // Freeplay party: 4-byte records {ushort id, byte, byte} ended by 0xFFFF, and its int count

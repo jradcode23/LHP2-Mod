@@ -61,7 +61,7 @@ public class Game
     public const int SpellPurchOffset = 975;
     public const int MaxItemID = CharacterHandler.DLCCharacterOffset + 9; // DLC last
     public string PlayerName = "";
-    public Player? Player1;
+    public PlayerHandler? Players;
 
 
     // Used to check if the game menu is loaded before connecting and trying to set up hooks
@@ -175,11 +175,11 @@ public class Game
         Shops.SetShopPointers();
         SpellHandler.LockBoxes();
 
-        Mod.GameInstance!.Player1 = new Player((byte*)Addr.Player1Ptr, 0);
+        Mod.GameInstance!.Players = new PlayerHandler((byte*)Addr.Player1Ptr, (byte*)Addr.Player2Ptr, (byte*)Addr.Player3Ptr, 0);
 
         int deathCount = Mod.LHP2_AP!.GetDataStorageValue("deathCount");
         Helper.PrintToLog($"Setting Death Count: {deathCount}");
-        Player.InitiateDeathLinkCount(deathCount);
+        PlayerHandler.InitiateDeathLinkCount(deathCount);
     }
 
     // NOPs and patches of the original 32-bit exe (unchanged)
@@ -1986,7 +1986,7 @@ public class Game
         {
             if (Mod.Configuration?.ArchipelagoOptions.DeathLink == Config.DeathLinkTag.On)
             {
-                if (Mod.GameInstance!.Player1 == null)
+                if (Mod.GameInstance!.Players == null)
                 {
                     return;
                 }
@@ -1998,7 +1998,7 @@ public class Game
                 if (ebx == *playerBaseAddress)
                 {
                     Helper.PrintToLog($"Send Death function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
-                    Mod.GameInstance!.Player1!.SendPlayerDeath();
+                    Mod.GameInstance!.Players!.SendPlayerDeath();
                 }
             }
         }
@@ -2020,7 +2020,7 @@ public class Game
         {
             if (Mod.Configuration?.ArchipelagoOptions.KnockbackLink == Config.KnockbackLinkTag.On)
             {
-                if (Mod.GameInstance!.Player1 == null)
+                if (Mod.GameInstance!.Players == null)
                 {
                     return;
                 }
@@ -2032,7 +2032,7 @@ public class Game
                 if (ebx == *playerBaseAddress)
                 {
                     // Helper.PrintToLog($"Send Knockback function. EBX: 0x{ebx:X}. PlayerAddress: 0x{*playerBaseAddress:X}");
-                    Mod.GameInstance!.Player1!.SendPlayerKnockback();
+                    Mod.GameInstance!.Players!.SendPlayerKnockback();
                 }
             }
         }

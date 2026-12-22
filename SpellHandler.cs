@@ -464,9 +464,15 @@ public class SpellHandler
             // spell selection offsets not resolved
             return;
         }
+
+        byte* spellSelectionBase = P1SpellSelectedBaseAddress;
+        byte* activeShootingSpellBase = player1 ? P1ActiveShootingSpellBaseAddress : P2ActiveShootingSpellBaseAddress;
+        if (spellSelectionBase == null || activeShootingSpellBase == null)
+            return;
+
         // Player 2's selection is 4 bytes after player 1's on both versions
-        byte* spellSelectedAddress = player1 == true ? P1SpellSelectedBaseAddress + Off.SpellSelectedP1 : P1SpellSelectedBaseAddress + Off.SpellSelectedP1 + 0x4;
-        byte* activeShootingSpell = player1 == true ? P1ActiveShootingSpellBaseAddress + Off.ActiveShootingSpell : P2ActiveShootingSpellBaseAddress + Off.ActiveShootingSpell;
+        byte* spellSelectedAddress = player1 == true ? spellSelectionBase + Off.SpellSelectedP1 : spellSelectionBase + Off.SpellSelectedP1 + 0x4;
+        byte* activeShootingSpell = activeShootingSpellBase + Off.ActiveShootingSpell;
 
         ResetSpellVisibility(spellSelectedAddress, activeShootingSpell, activeShootingSpell + 0x1);
     }
@@ -556,7 +562,13 @@ public class SpellHandler
     // Spells are stored in 2 separate bit arrays. One is the static global array which is later pushed to all the minifig files upon map update.
     private static unsafe void UnlockGlobalSpell(int byteOffset, int bitOffset)
     {
-        byte* ptr = SpellBaseAddress + byteOffset;
+        byte* baseAddress = SpellBaseAddress;
+        if (baseAddress == null)
+        {
+            Helper.PrintToLog("SpellBaseAddress: null pointer");
+            return;
+        }
+        byte* ptr = baseAddress + byteOffset;
         Helper.SetBit(ptr, bitOffset);
     }
 
@@ -573,7 +585,12 @@ public class SpellHandler
     {
 
         byte* ptr = GetActiveSpellPointer(player1);
+
+        if (ptr == null)
+            return;
+
         ptr += byteoffset;
+
         Helper.SetBit(ptr, bitOffset);
     }
 
@@ -594,6 +611,18 @@ public class SpellHandler
         byte* p1Ptr = GetActiveSpellPointer(true);
         byte* p2Ptr = GetActiveSpellPointer(false);
 
+        if (p1Ptr == null)
+        {
+            Helper.PrintToLog("Can't Lock Spell p1Ptr is null");
+            return;
+        }
+
+        if (p2Ptr == null)
+        {
+            Helper.PrintToLog("Can't Lock Spell p2Ptr is null");
+            return;
+        }
+
         p1Ptr += byteOffset;
         p2Ptr += byteOffset;
 
@@ -607,8 +636,14 @@ public class SpellHandler
         int byteOffset = id / 8;
         int bitOffset = id % 8;
 
-        byte* ptr = SpellBaseAddress + byteOffset;
+        byte* baseAddress = SpellBaseAddress;
+        if (baseAddress == null)
+        {
+            Helper.PrintToLog("SpellBaseAddress: null pointer");
+            return;
+        }
 
+        byte* ptr = baseAddress + byteOffset;
         Helper.ClearBit(ptr, bitOffset);
     }
 
@@ -617,7 +652,12 @@ public class SpellHandler
     {
         if (GameVersion.Is64)
             return GetActiveSpellPointer64(player1 ? Mod.GameInstance!.CurrentP1CharID : Mod.GameInstance!.CurrentP2CharID);
-        byte* activeSpellBaseAddress = *(byte**)(player1 ? Addr.Player1Ptr : Addr.Player2Ptr);
+
+        nuint playerPointer = player1 ? Addr.Player1Ptr : Addr.Player2Ptr;
+        if (playerPointer == 0)
+            return null;
+
+        byte* activeSpellBaseAddress = *(byte**)playerPointer;
 
         if (activeSpellBaseAddress == null)
             return null;
@@ -707,8 +747,13 @@ public class SpellHandler
     // Helper function to reset only the spells that we aren't calling default (either vanilla default or aren't shuffled in archi)
     private static unsafe void ResetSpellsInMemory(byte* address)
     {
-        byte* y5GhostPtr = HubHandler.GhostPathBaseAddress + 0x20;
-        bool isDadaCompleted = Helper.IsBitSet(y5GhostPtr, 2) && Mod.LHP2_AP!.IsLocationChecked(1007);
+        byte* ghostPathBase = HubHandler.GhostPathBaseAddress;
+        bool isDadaCompleted = false;
+        if (ghostPathBase != null)
+        {
+            byte* y5GhostPtr = ghostPathBase + 0x20;
+            isDadaCompleted = Helper.IsBitSet(y5GhostPtr, 2) && Mod.LHP2_AP!.IsLocationChecked(1007);
+        }
         for (int i = 0; i < 7; i++)
         {
             byte* pointer = address + i;
@@ -763,6 +808,9 @@ public class SpellHandler
         byte* p1SpellPTR = GetActiveSpellPointer(true);
         byte* p2SpellPTR = GetActiveSpellPointer(false);
 
+        if (p1SpellPTR == null || p2SpellPTR == null)
+            return;
+
         for (int i = 0; i < 7; i++)
         {
             byte* activePTR = p1SpellPTR + i;
@@ -798,6 +846,10 @@ public class SpellHandler
     // We use this when opening a menu so the player can return to leaky cauldron from a lesson if they enter early/want to
     public static unsafe void UnlockAllPassiveSpells()
     {
+        byte* baseAddress = SpellBaseAddress;
+        if (baseAddress == null)
+            return;
+
         for (int i = 0; i < 7; i++)
         {
             if (i == 4)
@@ -805,7 +857,7 @@ public class SpellHandler
                 continue; // Skip Unknown Spells
             }
 
-            byte* passivePTR = SpellBaseAddress + i;
+            byte* passivePTR = baseAddress + i;
             *passivePTR = 0xFF;
         }
     }
@@ -910,8 +962,13 @@ public class SpellHandler
     */
     public static unsafe int CheckPolyjuiceUnlock(int eax)
     {
-        byte* y5GhostPtr = HubHandler.GhostPathBaseAddress + 0x20;
-        bool isDadaIncomplete = Helper.IsBitUnset(y5GhostPtr, 2) || !Mod.LHP2_AP!.IsLocationChecked(1007);
+        byte* ghostPathBase = HubHandler.GhostPathBaseAddress;
+        bool isDadaIncomplete = ghostPathBase == null;
+        if (ghostPathBase != null)
+        {
+            byte* y5GhostPtr = ghostPathBase + 0x20;
+            isDadaIncomplete = Helper.IsBitUnset(y5GhostPtr, 2) || !Mod.LHP2_AP!.IsLocationChecked(1007);
+        }
         int value = eax;
         if (Mod.LHP2_AP!.CountItemsReceivedWithId(1000) == 0 || isDadaIncomplete)
         {
@@ -927,7 +984,11 @@ public class SpellHandler
     // Lock Dark Magic in Astronomy Tower in Y6 since certain checks don't work
     private static unsafe void AstronomyTowerLogic()
     {
-        byte* darkMagic = HubHandler.HubBaseAddress + 0x19B * 4 + 2;
+        byte* hubBase = HubHandler.HubBaseAddress;
+        if (hubBase == null)
+            return;
+
+        byte* darkMagic = hubBase + 0x19B * 4 + 2;
         Helper.ClearBit(darkMagic, 0);
     }
 

@@ -95,6 +95,7 @@ internal static partial class Sigs64
         new(SigKind.Rip, "GoldBrickBase", 0x19D6EA0, "48 8B 05 ?? ?? ?? ?? 41 2B D0", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "Player1", 0x19AD230, "48 8D 1D ?? ?? ?? ?? 4C 63 EA", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "Player2", 0x19AD238, "48 8B 05 ?? ?? ?? ?? 48 3B CA", 0, 3, 7, 0x0, 0),
+        new(SigKind.Rip, "Player3", 0x19AD240, "48 8B 05 ?? ?? ?? ?? 48 3B CA", 0, 3, 7, 0x0, 0), // TODO: To fix sig scan
         new(SigKind.Rip, "InLevelStudsP1", 0x19D70C0, "48 8D 15 ?? ?? ?? ?? 4C 8B 0A", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "StudValuesP1", 0x19E2630, "48 8D 0D ?? ?? ?? ?? 48 FF E0", 0, 3, 7, 0xD0, 0),
         new(SigKind.Rip, "StudTotalPtr", 0x19D9220, "4C 8B 05 ?? ?? ?? ?? 4D 85 C0 74 2D", 0, 3, 7, 0x0, 0),

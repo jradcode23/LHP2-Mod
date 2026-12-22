@@ -360,7 +360,7 @@ internal static unsafe class HooksX64
                 Helper.PrintToLog("[Hook] OnFrame: first call.");
             }
             FrameMonitor.OnFrame();
-            Mod.GameInstance?.Player1?.RunPendingKill64();
+            Mod.GameInstance?.Players?.RunPendingKill64();
         }
         catch (Exception ex) { Error(ex); }
     }
