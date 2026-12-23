@@ -32,9 +32,9 @@ public class HubHandler
             return vtable > Mod.BaseAddress && vtable < Mod.BaseAddress + GameVersion.SizeOfImage;
         }
     }
-    private static unsafe byte* MapFlagsBaseAddress => *(byte**)Addr.MapFlagsBasePtr;
-    private static unsafe byte* HogwartWarpEntranceBaseAddress => *(byte**)Addr.HogwartsWarpBasePtr;
-    private static unsafe byte* SecondPointerWarp => *(byte**)(HogwartWarpEntranceBaseAddress + Off.PtrSize);
+    private static unsafe byte* MapFlagsBaseAddress => Addr.MapFlagsBasePtr == 0 ? null : *(byte**)Addr.MapFlagsBasePtr;
+    private static unsafe byte* HogwartWarpEntranceBaseAddress => Addr.HogwartsWarpBasePtr == 0 ? null : *(byte**)Addr.HogwartsWarpBasePtr;
+    private static unsafe byte* SecondPointerWarp => HogwartWarpEntranceBaseAddress == null ? null : *(byte**)(HogwartWarpEntranceBaseAddress + Off.PtrSize);
 
     // These are the bit flags that handle the different collectibles stored in the same memory address.
     [Flags]
@@ -206,6 +206,13 @@ public class HubHandler
     // Helper function to Collect a Red Brick. Takes the Archi ID offset and looks up the memory offset
     public static unsafe void UnlockHubRB(int ID)
     {
+        byte* hubBase = HubBaseAddress;
+        if (hubBase == null)
+        {
+            Helper.PrintToLog("[Hub] Hub base address is null; cannot unlock red brick.");
+            return;
+        }
+
         var kvp = hubOffsets.FirstOrDefault(k => k.Value == ID);
 
         if (kvp.Key == 0 && kvp.Value == 0)
@@ -214,7 +221,7 @@ public class HubHandler
             return;
         }
 
-        byte* ptr = HubBaseAddress + (nuint)kvp.Key;
+        byte* ptr = hubBase + (nuint)kvp.Key;
 
         Helper.SetBit(ptr, (byte)BitMask.RedBrick);
     }
@@ -222,6 +229,13 @@ public class HubHandler
     // Helper function to unlock a Hub SIP. Takes the Archi ID offset and looks up the memory offset
     public static unsafe void UnlockHubSIP(int ID)
     {
+        byte* hubBase = HubBaseAddress;
+        if (hubBase == null)
+        {
+            Helper.PrintToLog("[Hub] Hub base address is null; cannot unlock student in peril.");
+            return;
+        }
+
         var kvp = hubOffsets.FirstOrDefault(k => k.Value == ID);
 
         if (kvp.Key == 0 && kvp.Value == 0)
@@ -230,7 +244,7 @@ public class HubHandler
             return;
         }
 
-        byte* ptr = HubBaseAddress + (nuint)kvp.Key;
+        byte* ptr = hubBase + (nuint)kvp.Key;
 
         Helper.SetBit(ptr, (byte)BitMask.StudentInPeril);
     }
@@ -240,10 +254,17 @@ public class HubHandler
     /// </summary>
     public static unsafe void ResetHub()
     {
+        byte* hubBase = HubBaseAddress;
+        if (hubBase == null)
+        {
+            Helper.PrintToLog("[Hub] Hub base address is null; cannot reset hub collectibles.");
+            return;
+        }
+
         bool shuffleRedbricks = Mod.LHP2_AP!.SlotDataInstance!.ShuffleRedBricks != 2;
         foreach (var kvp in hubOffsets)
         {
-            byte* ptr = HubBaseAddress + (nuint)kvp.Key;
+            byte* ptr = hubBase + (nuint)kvp.Key;
 
             if (shuffleRedbricks)
             {
@@ -263,7 +284,14 @@ public class HubHandler
         int byteOffset = id / 8;
         int bitOffset = id % 8;
 
-        byte* ptr = RedBrickPurchBaseAddress + byteOffset;
+        byte* baseAddress = RedBrickPurchBaseAddress;
+        if (baseAddress == null)
+        {
+            Helper.PrintToLog("[Hub] Purchased red brick address is null; cannot unlock red brick.");
+            return;
+        }
+
+        byte* ptr = baseAddress + byteOffset;
 
         Helper.SetBit(ptr, bitOffset);
     }
@@ -273,9 +301,16 @@ public class HubHandler
     /// </summary>
     public static unsafe void ResetRedBrickUnlock()
     {
+        byte* baseAddress = RedBrickPurchBaseAddress;
+        if (baseAddress == null)
+        {
+            Helper.PrintToLog("[Hub] Purchased red brick address is null; cannot reset red brick unlocks.");
+            return;
+        }
+
         for (int i = 0; i < 3; i++)
         {
-            byte* ptr = RedBrickPurchBaseAddress + i;
+            byte* ptr = baseAddress + i;
             Helper.ClearByte(ptr);
         }
     }
@@ -291,12 +326,20 @@ public class HubHandler
             Helper.PrintToLog("[Hub] Saving the enabled red bricks is disabled (save storage unavailable).");
             return;
         }
+        byte* redBrickEnabledBase = RedBrickEnabledAddress;
+        byte* redBrickSaveFileBase = RedBrickSaveFileAddress;
+        if (redBrickEnabledBase == null || redBrickSaveFileBase == null)
+        {
+            Helper.PrintToLog("[Hub] Red brick save addresses are null; cannot save enabled red bricks.");
+            return;
+        }
+
         // Create a new byte array with 24 bits, 1 for each red brick
         byte[] enabledArray = new byte[3];
         for (int i = 0; i < 24; i++)
         {
             // Each Red Brick Enabled/Disabled is a byte, 0x18 bytes apart (0x20 on 64-bit)
-            byte* ptr = RedBrickEnabledAddress + i * Off.RedBrickShopStride;
+            byte* ptr = redBrickEnabledBase + i * Off.RedBrickShopStride;
             bool isEnabled = *ptr != 0;
 
             if (isEnabled)
@@ -311,7 +354,7 @@ public class HubHandler
         // Write our new array to the save file address that we determine would be appropriate.
         for (int i = 0; i < 3; i++)
         {
-            *(RedBrickSaveFileAddress + i) = enabledArray[i];
+            *(redBrickSaveFileBase + i) = enabledArray[i];
         }
     }
 
@@ -323,17 +366,25 @@ public class HubHandler
             Helper.PrintToLog("[Hub] Restoring the enabled red bricks is disabled (save storage unavailable).");
             return;
         }
+        byte* redBrickEnabledBase = RedBrickEnabledAddress;
+        byte* redBrickSaveFileBase = RedBrickSaveFileAddress;
+        if (redBrickEnabledBase == null || redBrickSaveFileBase == null)
+        {
+            Helper.PrintToLog("[Hub] Red brick save addresses are null; cannot restore enabled red bricks.");
+            return;
+        }
+
         byte[] enabledArray = new byte[3];
         for (int i = 0; i < 3; i++)
         {
-            enabledArray[i] = *(RedBrickSaveFileAddress + i);
+            enabledArray[i] = *(redBrickSaveFileBase + i);
         }
         for (int i = 0; i < 24; i++)
         {
             int byteIndex = i / 8;
             int bitIndex = i % 8;
             bool isEnabled = (enabledArray[byteIndex] & (1 << bitIndex)) != 0;
-            byte* ptr = RedBrickEnabledAddress + i * Off.RedBrickShopStride;
+            byte* ptr = redBrickEnabledBase + i * Off.RedBrickShopStride;
             *ptr = isEnabled ? (byte)1 : (byte)0;
         }
     }
@@ -423,12 +474,13 @@ public class HubHandler
     // TODO: Update this to use the AP count function rather than a separate variable.
     public static unsafe void UpdateGoldBrickCount()
     {
-        byte* ptr = GoldBrickBaseAddress + Off.GoldBrickCount;
-        if (ptr == null || GoldBrickBaseAddress == null)
+        byte* baseAddress = GoldBrickBaseAddress;
+        if (baseAddress == null)
         {
-            Helper.PrintToLog($"Can't Show Gold Bricks, null pointer at 0x{(nuint)ptr:X}");
+            Helper.PrintToLog("Can't Show Gold Bricks, GoldBrickBaseAddress is null.");
             return;
         }
+        byte* ptr = baseAddress + Off.GoldBrickCount;
         *ptr = GoldBrickCount;
     }
 
@@ -461,6 +513,13 @@ public class HubHandler
     {
         if (GameMaps != null)
             return;
+
+        if (Y5MapBase == null || Y6MapBase == null || Y7MapBase == null || Y8MapBase == null
+            || DarkTimesMapBase == null || Y5DiagonMapBase == null)
+        {
+            Helper.PrintToLog("[Hub] Map constants are unavailable; fast travel maps were not initialized.");
+            return;
+        }
 
         GameMaps = new Dictionary<string, Map>
         {
@@ -584,15 +643,22 @@ public class HubHandler
             return "Please return to the hub to fast travel";
         }
 
+        byte* ghostPathBase = GhostPathBaseAddress;
+        if (ghostPathBase == null)
+        {
+            Helper.PrintToLog("[Hub] Ghost path address is null; cannot check fast travel requirements.");
+            return "Fast travel is unavailable right now";
+        }
+
         // Check if DADA banned is completed (game doesn't like it if not)
-        byte* y5GhostPtr = GhostPathBaseAddress + 0x20;
+        byte* y5GhostPtr = ghostPathBase + 0x20;
         if (Helper.IsBitUnset(y5GhostPtr, 2))
         {
             return "Complete the DADA Banned lesson before changing years";
         }
 
         // Check if Y6 Feast is complete prior to travelling to Y6 Hogwarts
-        byte* y6GhostPtr = GhostPathBaseAddress + 0x34;
+        byte* y6GhostPtr = ghostPathBase + 0x34;
         if (mapRequested[1] == '6' && mapRequested != "Y6LOND" && Helper.IsBitUnset(y6GhostPtr, 3))
         {
             return "Complete the Y6 Start of Term Feast first";
@@ -945,7 +1011,11 @@ public class HubHandler
             Helper.PrintToLog("[Hub] Return warp to Hogwarts: game object unavailable, skipped.");
             return;
         }
-        byte* entrancePTR = SecondPointerWarp + Off.WarpHogwartsEntrance;
+        byte* warp = SecondPointerWarp;
+        if (warp == null)
+            return;
+
+        byte* entrancePTR = warp + Off.WarpHogwartsEntrance;
         for (int i = 0; i < 0x40; i++)
         {
             byte* ptr = entrancePTR + i;
@@ -966,7 +1036,11 @@ public class HubHandler
             Helper.PrintToLog("[Hub] Return to Leaky Cauldron: game object unavailable, skipped.");
             return;
         }
-        byte* returnToLeakyPTR = SecondPointerWarp + Off.WarpReturnMap;
+        byte* warp = SecondPointerWarp;
+        if (warp == null)
+            return;
+
+        byte* returnToLeakyPTR = warp + Off.WarpReturnMap;
         byte year = (byte)(Mod.GameInstance!.PrevLevelID + 0x4);
         if (year < 5 || year > 8)
         {
@@ -985,9 +1059,16 @@ public class HubHandler
     */
     public static unsafe void CompleteStartingGhostLevels()
     {
-        byte* y6GhostPtr = GhostPathBaseAddress + 0x34;
-        byte* y7GhostPtr = GhostPathBaseAddress + 0x48;
-        byte* y8GhostPtr = GhostPathBaseAddress + 0x5C;
+        byte* ghostPathBase = GhostPathBaseAddress;
+        if (ghostPathBase == null)
+        {
+            Helper.PrintToLog("[Hub] Ghost path address is null; cannot complete starting ghost levels.");
+            return;
+        }
+
+        byte* y6GhostPtr = ghostPathBase + 0x34;
+        byte* y7GhostPtr = ghostPathBase + 0x48;
+        byte* y8GhostPtr = ghostPathBase + 0x5C;
 
         const byte CompletedBit = 1 << 1;
         const byte YearCompleteMask = 0x7E;
@@ -1014,11 +1095,18 @@ public class HubHandler
         ushort dx = (ushort)(edx & 0xFFFF); // Game only writes dx to this address, converting for safety
         // Helper.PrintToLog($"eax: 0x{eax:X}, edx: 0x{edx:X}, dx: 0x{dx:X}");
 
-        byte* y5GhostPtr = GhostPathBaseAddress + 0x20;
-        byte* y5GhostPtr2 = GhostPathBaseAddress + 0x21;
-        byte* y6GhostPtr = GhostPathBaseAddress + 0x34;
-        byte* y6GhostPtr2 = GhostPathBaseAddress + 0x35;
-        byte* y7GhostPtr = GhostPathBaseAddress + 0x48;
+        byte* ghostPathBase = GhostPathBaseAddress;
+        if (ghostPathBase == null)
+        {
+            Helper.PrintToLog("[Hub] Ghost path address is null; cannot handle ghost path update.");
+            return;
+        }
+
+        byte* y5GhostPtr = ghostPathBase + 0x20;
+        byte* y5GhostPtr2 = ghostPathBase + 0x21;
+        byte* y6GhostPtr = ghostPathBase + 0x34;
+        byte* y6GhostPtr2 = ghostPathBase + 0x35;
+        byte* y7GhostPtr = ghostPathBase + 0x48;
 
         // Handle Y5 Ghost Tasks
         if (eax == (nint)y5GhostPtr)
@@ -1235,6 +1323,13 @@ public class HubHandler
             Helper.PrintToLog("[Hub] Map flag fixes skipped: map flags container not resolved.");
             return;
         }
+        byte* ghostPathBase = GhostPathBaseAddress;
+        if (ghostPathBase == null)
+        {
+            Helper.PrintToLog("[Hub] Map flag fixes skipped: ghost path address is null.");
+            return;
+        }
+
         leaky2LondonAddress = GetHubMapAddress("HubLeakyCauldron", 0xB7B); // Leaky2London Loading Zone
         hogsPathAddress = GetHubMapAddress("HogsApproach", 0); // HogPath2Courtyard Loading Zone
         quadAddress = GetHubMapAddress("Quad", 0); // Quad
@@ -1243,9 +1338,9 @@ public class HubHandler
         kingsCrossAddress = GetHubMapAddress("KingsCross", 0x7B); // King's Cross
         foyerAddress = GetHubMapAddress("Foyer", 0); // Foyer
         mainCorridorAddress = GetHubMapAddress("MainCorridor", 0); // Main Corridor
-        byte* y5GhostPtr = GhostPathBaseAddress + 0x21;
-        byte* y6GhostPtr = GhostPathBaseAddress + 0x34;
-        byte* y6GhostPtr2 = GhostPathBaseAddress + 0x35;
+        byte* y5GhostPtr = ghostPathBase + 0x21;
+        byte* y6GhostPtr = ghostPathBase + 0x34;
+        byte* y6GhostPtr2 = ghostPathBase + 0x35;
 
         AdjustLeakyCauldron();
         AdjustHogsPath();
@@ -1284,7 +1379,7 @@ public class HubHandler
     // Helper function to handle the Weasley lesson loading zone and the courtyard doors in the Main Corridor
     private static unsafe void AdjustMainCorridor(int year, byte* y5GhostPtr)
     {
-        if (mainCorridorAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(mainCorridorAddress))
         {
             Helper.PrintToLog("Main Corridor Save info hasn't been written yet.");
             return;
@@ -1330,7 +1425,7 @@ public class HubHandler
     // Helper function to ensure that First Level loading zones aren't active in Leaky Cauldron
     private static unsafe void AdjustLeakyCauldron()
     {
-        if (leaky2LondonAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(leaky2LondonAddress))
         {
             Helper.PrintToLog("Leaky Cauldron Save info hasn't been written yet.");
             return;
@@ -1351,7 +1446,7 @@ public class HubHandler
     // TODO: find the objects that make up the gate lock so we don't have a floating lock
     private static unsafe void AdjustHogsPath()
     {
-        if (hogsPathAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(hogsPathAddress))
         {
             Helper.PrintToLog("HogsPath Save info hasn't been written yet.");
             return;
@@ -1385,7 +1480,7 @@ public class HubHandler
             return;
         }
         wildernessAddress = GetHubMapAddress("ForestHub", 0); // Wilderness
-        if (wildernessAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(wildernessAddress))
         {
             Helper.PrintToLog("Wilderness Save info hasn't been written yet.");
             return;
@@ -1412,7 +1507,7 @@ public class HubHandler
     // Helper function to ensure that McGonagall token spawns
     private static unsafe void AdjustQuad()
     {
-        if (quadAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(quadAddress))
         {
             Helper.PrintToLog("Quad Save info hasn't been written yet.");
             return;
@@ -1428,7 +1523,7 @@ public class HubHandler
     // Helper function to remove the suitcases and invisible wall from Hogsmeade station if needed
     private static unsafe void AdjustHogsStat()
     {
-        if (hogsStatAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(hogsStatAddress))
         {
             Helper.PrintToLog("Hogs Station Save info hasn't been written yet.");
             return;
@@ -1462,7 +1557,7 @@ public class HubHandler
     // Helper function to ensure that the player can enter into diffindo lesson before reducto lesson
     private static unsafe void AdjustClassLobby()
     {
-        if (classLobbyAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(classLobbyAddress))
         {
             Helper.PrintToLog("Class Lobby Save info hasn't been written yet.");
             return;
@@ -1474,7 +1569,7 @@ public class HubHandler
     // Helper function to add back the train
     private static unsafe void AdjustKingsCross()
     {
-        if (kingsCrossAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(kingsCrossAddress))
         {
             Helper.PrintToLog("Kings Cross Save info hasn't been written yet.");
             return;
@@ -1497,7 +1592,7 @@ public class HubHandler
     // Helper function to open the lower foyer door & to open the door to Great Hall Lobby
     private static unsafe void AdjustFoyer()
     {
-        if (foyerAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(foyerAddress))
         {
             Helper.PrintToLog("Foyer Address Save Info hasn't been written yet.");
             return;
@@ -1584,8 +1679,12 @@ public class HubHandler
     // Offsets are measured on 32-bit saves; the 64-bit section header is 8 bytes longer
     private static unsafe byte* GetHubMapAddress(string mapName, int offset)
     {
+        byte* mapFlagsBase = MapFlagsBaseAddress;
+        if (mapFlagsBase == null)
+            return null;
+
         byte* section = FindSaveSection(mapName);
-        if (section == MapFlagsBaseAddress + 0x40)
+        if (section == null || section == mapFlagsBase + 0x40)
         {
             return section;
         }
@@ -1600,7 +1699,11 @@ public class HubHandler
     private static unsafe byte* FindSaveSection(string mapName)
     {
         const int sectionSize = 300000; // Number of bytes we want to search in the Map container
-        byte* startingAddress = MapFlagsBaseAddress + 0x40;
+        byte* mapFlagsBase = MapFlagsBaseAddress;
+        if (mapFlagsBase == null)
+            return null;
+
+        byte* startingAddress = mapFlagsBase + 0x40;
         byte[] sectionHeader = Encoding.ASCII.GetBytes(mapName); // Map names are ASCII coded in the save file with flags right after
 
         // We use a nested for loop to search through the container for the map name
@@ -1634,6 +1737,12 @@ public class HubHandler
     // The blocks are 32-bit sections: only the header grows on 64-bit, the data is identical
     private static unsafe int WriteSaveSection(byte* dest, byte[] block)
     {
+        if (dest == null)
+        {
+            Helper.PrintToLog("[Hub] Cannot write save section to a null address.");
+            return 0;
+        }
+
         if (!GameVersion.Is64)
         {
             for (int i = 0; i < block.Length; i++)
@@ -1657,12 +1766,19 @@ public class HubHandler
             Helper.PrintToLog("[Hub] Initial hub save flags skipped: map flags container not resolved.");
             return;
         }
+        byte* mapFlagsBase = MapFlagsBaseAddress;
+        if (mapFlagsBase == null)
+        {
+            Helper.PrintToLog("[Hub] Initial hub save flags skipped: map flags container is null.");
+            return;
+        }
+
         wildernessAddress = GetHubMapAddress("ForestHub", 0);
         byte* knockturnAddress = FindSaveSection("Knockturn");
-        if (wildernessAddress == MapFlagsBaseAddress + 0x40 && knockturnAddress == MapFlagsBaseAddress + 0x40)
+        if (IsMapSaveUnavailable(wildernessAddress) && IsMapSaveUnavailable(knockturnAddress))
         {
             byte* diagonAddress = FindSaveSection("HubDiagon");
-            if (diagonAddress == MapFlagsBaseAddress + 0x40)
+            if (IsMapSaveUnavailable(diagonAddress))
             {
                 Helper.PrintToLog("Diagon Save has not been written yet. Returning");
                 return;
@@ -1676,6 +1792,12 @@ public class HubHandler
             return;
         }
         Helper.PrintToLog("Wilderness Save has been written. Returning.");
+    }
+
+    private static unsafe bool IsMapSaveUnavailable(byte* address)
+    {
+        byte* mapFlagsBase = MapFlagsBaseAddress;
+        return address == null || mapFlagsBase == null || address == mapFlagsBase + 0x40;
     }
 }
 
