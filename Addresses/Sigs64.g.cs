@@ -79,6 +79,8 @@ internal static partial class Sigs64
         new(SigKind.Code, "Hook_CutsceneMap", 0x5603B9, "8B D0 44 3B F8 74 0F 41 B0 01", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Fn_LoseStuds", 0x372150, "48 89 5C 24 08 48 89 6C 24 10 56 57 41 54 41 56 41 57 48 83 EC 20", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Fn_StudDropSpawner", 0x36B420, "4C 8B DC 53 41 54 41 55 41 56 48 81 EC E8 00 00 00", 0, 0, 0, 0x0, 0),
+        new(SigKind.Code, "Fn_LoadMap", 0x59CDA0, "40 55 56 57 41 55 41 57 48 8B EC 48 83 EC 50 4C 63 FA 4C 8B E9 85 D2 0F 88", 0, 0, 0, 0x0, 0),
+        new(SigKind.Rip, "MapVTable", 0x17F83A8, "48 03 DF 48 85 DB 0F 84 ?? ?? ?? ?? 0F BF 93 C0 00 00 00 48 8D 0D ?? ?? ?? ?? 45 33 C0", 19, 3, 7, 0x0, 0),
         new(SigKind.Rip, "MapID", 0x19DC3E4, "89 05 ?? ?? ?? ?? 83 F8 FF 75 08", 0, 2, 6, 0x0, 0),
         new(SigKind.Rip, "LevelID", 0x17EA974, "44 89 05 ?? ?? ?? ?? 41 83 F8 FF", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "MainMenu", 0x19B2A18, "48 8B 0D ?? ?? ?? ?? 41 B0 01 84 C0", 0, 3, 7, 0x0, 0),

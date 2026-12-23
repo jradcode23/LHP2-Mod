@@ -619,8 +619,10 @@ public class HubHandler
     // This function loads the new map
     private static void LoadNewMap(uint map)
     {
+        // 32 bit +0x4114F0 for function address, +0xAE0C5C for "this"
+        // 64 bit +0x59CDA0 for function address, +0x17F83A8 for "this
         var loadMapFunction = Mod._hooks!.CreateWrapper<Game.LoadMap>(
-        (nint)(Mod.BaseAddress + 0x4114F0),
+        (nint)Addr.LoadMapFunction,
         out nint loadMapAddress
         );
 
@@ -629,7 +631,7 @@ public class HubHandler
             Helper.PrintToLog("Can't Load Map, function null");
             return;
         }
-        loadMapFunction((nint)(Mod.BaseAddress + 0xAE0C5C), map, 0);
+        loadMapFunction((nint)Addr.MapVTableAddress, map, 0);
     }
 
     // This functions returns a string which states why the player can't travel yet.
