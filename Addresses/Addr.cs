@@ -50,6 +50,8 @@ internal static class Addr
     // Game functions called by the mod (cdecl on 32-bit, x64 convention on 64-bit)
     public static nuint LoseStudsFunction => V(0x312DC0, "Fn_LoseStuds");
     public static nuint StudDropSpawnerFunction => V(0x318420, "Fn_StudDropSpawner");
+    public static nuint LoadMapFunction => V(0x4114F0, "Fn_LoadMap");
+    public static nuint MapVTableAddress => V(0xAE0C5C, "MapVTable");
     public static nuint CharacterSaveBasePtr => V(0xC546E4, "CharacterSaveBase");
     public static nuint CharacterTableBasePtr => V(0xB06ED0, "CharacterTextBase");
 

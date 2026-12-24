@@ -2113,7 +2113,6 @@ public class Game
     public delegate int CheckCutsceneMap(int eax);
     internal static int OnCheckCutsceneMap(int eax)
     {
-        Helper.PrintToLog($"EAX: 0x{eax:X}");
         if (eax == 0x8F) // Map ID for 3 brotheres
             eax = 0x90; // Change Map ID back to inside Lovegood's 
         return eax;

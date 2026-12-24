@@ -79,6 +79,8 @@ internal static partial class Sigs64
         new(SigKind.Code, "Hook_CutsceneMap", 0x5603B9, "8B D0 44 3B F8 74 0F 41 B0 01", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Fn_LoseStuds", 0x372150, "48 89 5C 24 08 48 89 6C 24 10 56 57 41 54 41 56 41 57 48 83 EC 20", 0, 0, 0, 0x0, 0),
         new(SigKind.Code, "Fn_StudDropSpawner", 0x36B420, "4C 8B DC 53 41 54 41 55 41 56 48 81 EC E8 00 00 00", 0, 0, 0, 0x0, 0),
+        new(SigKind.Code, "Fn_LoadMap", 0x59CDA0, "40 55 56 57 41 55 41 57 48 8B EC 48 83 EC 50 4C 63 FA 4C 8B E9 85 D2 0F 88", 0, 0, 0, 0x0, 0),
+        new(SigKind.Rip, "MapVTable", 0x17F83A8, "48 03 DF 48 85 DB 0F 84 ?? ?? ?? ?? 0F BF 93 C0 00 00 00 48 8D 0D ?? ?? ?? ?? 45 33 C0", 19, 3, 7, 0x0, 0),
         new(SigKind.Rip, "MapID", 0x19DC3E4, "89 05 ?? ?? ?? ?? 83 F8 FF 75 08", 0, 2, 6, 0x0, 0),
         new(SigKind.Rip, "LevelID", 0x17EA974, "44 89 05 ?? ?? ?? ?? 41 83 F8 FF", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "MainMenu", 0x19B2A18, "48 8B 0D ?? ?? ?? ?? 41 B0 01 84 C0", 0, 3, 7, 0x0, 0),
@@ -95,7 +97,7 @@ internal static partial class Sigs64
         new(SigKind.Rip, "GoldBrickBase", 0x19D6EA0, "48 8B 05 ?? ?? ?? ?? 41 2B D0", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "Player1", 0x19AD230, "48 8D 1D ?? ?? ?? ?? 4C 63 EA", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "Player2", 0x19AD238, "48 8B 05 ?? ?? ?? ?? 48 3B CA", 0, 3, 7, 0x0, 0),
-        new(SigKind.Rip, "Player3", 0x19AD240, "48 8B 05 ?? ?? ?? ?? 48 3B CA", 0, 3, 7, 0x0, 0), // TODO: To fix sig scan
+        new(SigKind.Rip, "Player3", 0x19AD240, "48 8B 0D ?? ?? ?? ?? 33 C0 48 85 C9 74 0E 38 81 86 00 00 00 BA 01 00 00 00 0F 45 C2 48 8B 0D ?? ?? ?? ?? 48 85 C9 74 0B 80 B9 86 00 00 00 00 74 02 FF C0 48 8B 0D ?? ?? ?? ??", 51, 3, 7, 0x0, 0),
         new(SigKind.Rip, "InLevelStudsP1", 0x19D70C0, "48 8D 15 ?? ?? ?? ?? 4C 8B 0A", 0, 3, 7, 0x0, 0),
         new(SigKind.Rip, "StudValuesP1", 0x19E2630, "48 8D 0D ?? ?? ?? ?? 48 FF E0", 0, 3, 7, 0xD0, 0),
         new(SigKind.Rip, "StudTotalPtr", 0x19D9220, "4C 8B 05 ?? ?? ?? ?? 4D 85 C0 74 2D", 0, 3, 7, 0x0, 0),
