@@ -128,6 +128,16 @@ public class APHandler(string server, int port, string slot, string password)
             SlotDataInstance = new(_loginSuccessful.SlotData);
             SlotDataInstance.PrintData();
 
+            // Initializes the Map ID in Data Storage (402 is main menu).
+            // Does not overwrite an existing value if the player is reconnecting.
+            InitializeDataStorage("map", 402);
+            // Initialize the death Count. Does not overwrite an existing value if player is reconnecting
+            InitializeDataStorage("deathCount", 0);
+            // Initialize the death link amnesty value in data storage. Does not overwrite an existing value upon reconnection
+            int deathLinkAmnesty = SlotDataInstance.DeathLinkAmnesty;
+            InitializeDataStorage("deathLinkAmnestySend", deathLinkAmnesty);
+            InitializeDataStorage("deathLinkAmnestyReceive", deathLinkAmnesty);
+
             // We print the item name over the shop purchase. This sends a request to the server to know what is on those locations.
             var scouting = Session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, BuildLocationIds());
 
@@ -137,12 +147,6 @@ public class APHandler(string server, int port, string slot, string password)
 
             // Store our slot name in game to access later
             Mod.GameInstance!.PlayerName = Slot;
-
-            // Initializes the Map ID in Data Storage (402 is main menu).
-            // Does not overwrite an existing value if the player is reconnecting.
-            Session.DataStorage[Scope.Slot, "map"].Initialize(402);
-            // Initialize the death Count. Does not overwrite an existing value if player is reconnecting
-            Session.DataStorage[Scope.Slot, "deathCount"].Initialize(0);
 
             // This function updates the new game text based on if we were able to connect/hook
             UpdateNewGameText();
@@ -587,6 +591,11 @@ public class APHandler(string server, int port, string slot, string password)
             return 2; // 2 is Light Blue
         }
         return 5; // Default flag which is gray
+    }
+
+    private void InitializeDataStorage(string type, int value)
+    {
+        Session.DataStorage[Scope.Slot, type].Initialize(value);
     }
 
     // This function is used to update the value in Data Storage

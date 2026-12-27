@@ -7,6 +7,7 @@ using System.Numerics;
 using LHP2_Archi_Mod.Configuration;
 using LHP2_Archi_Mod.Addresses;
 using LHP2_Archi_Mod.Collection64;
+using Archipelago.MultiClient.Net.MessageLog.Messages;
 
 namespace LHP2_Archi_Mod;
 
@@ -175,11 +176,24 @@ public class Game
         Shops.SetShopPointers();
         SpellHandler.LockBoxes();
 
-        Mod.GameInstance!.Players = new PlayerHandler((byte*)Addr.Player1Ptr, (byte*)Addr.Player2Ptr, (byte*)Addr.Player3Ptr, 0);
+        Mod.GameInstance!.Players = new PlayerHandler((byte*)Addr.Player1Ptr, (byte*)Addr.Player2Ptr, (byte*)Addr.Player3Ptr);
 
         int deathCount = Mod.LHP2_AP!.GetDataStorageValue("deathCount");
         Helper.PrintToLog($"Setting Death Count: {deathCount}");
         PlayerHandler.InitiateDeathLinkCount(deathCount);
+
+        int sendDeathLinkAmnesty = Mod.LHP2_AP!.GetDataStorageValue("deathLinkAmnestySend");
+        int receiveDeathLinkAmnesty = Mod.LHP2_AP!.GetDataStorageValue("deathLinkAmnestyReceive");
+        if (sendDeathLinkAmnesty < 0)
+        {
+            sendDeathLinkAmnesty = 0;
+        }
+        if (receiveDeathLinkAmnesty < 0)
+        {
+            receiveDeathLinkAmnesty = 0;
+        }
+        Helper.PrintToLog($"Setting Amnesty. Sending: {sendDeathLinkAmnesty}. Receiving: {receiveDeathLinkAmnesty}");
+        Mod.GameInstance!.Players.InitiateDeathLinkAmnesty(sendDeathLinkAmnesty, receiveDeathLinkAmnesty);
     }
 
     // NOPs and patches of the original 32-bit exe (unchanged)

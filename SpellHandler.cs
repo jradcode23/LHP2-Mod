@@ -793,7 +793,7 @@ public class SpellHandler
             if (HubHandler.HubBaseAddress != null)
             {
                 byte* darkMagic = HubHandler.HubBaseAddress + 0x19B * 4 + 2;
-                Helper.ClearByte(darkMagic);
+                Helper.SetBit(darkMagic, 0);
 
                 // Make sure that the hogwarts path cauldron is open and able to be used
                 byte* hogPathCauldron = darkMagic + 0x900;

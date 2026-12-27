@@ -223,7 +223,7 @@ public class HubHandler
 
         byte* ptr = hubBase + (nuint)kvp.Key;
 
-        Helper.SetBit(ptr, (byte)BitMask.RedBrick);
+        *ptr |= (byte)BitMask.RedBrick;
     }
 
     // Helper function to unlock a Hub SIP. Takes the Archi ID offset and looks up the memory offset
@@ -246,7 +246,7 @@ public class HubHandler
 
         byte* ptr = hubBase + (nuint)kvp.Key;
 
-        Helper.SetBit(ptr, (byte)BitMask.StudentInPeril);
+        *ptr |= (byte)BitMask.StudentInPeril;
     }
 
     /// <summary>
@@ -268,9 +268,9 @@ public class HubHandler
 
             if (shuffleRedbricks)
             {
-                Helper.ClearBit(ptr, (byte)BitMask.RedBrick);
+                *ptr &= unchecked((byte)~(byte)BitMask.RedBrick);
             }
-            Helper.ClearBit(ptr, (byte)BitMask.StudentInPeril);
+            *ptr &= unchecked((byte)~(byte)BitMask.StudentInPeril);
         }
     }
 

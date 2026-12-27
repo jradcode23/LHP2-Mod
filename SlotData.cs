@@ -28,6 +28,7 @@ public class SlotData(Dictionary<string, object> slotData)
     public int ShuffleGoldBrickPurchases => GetIntSlotValue("ShuffleGoldBrickPurchases");
     public int CheaperShops => GetRangedIntSlotValue("CheaperShops", 1, 10);
     public int FasterDuels => GetIntSlotValue("FasterDuels");
+    public int DeathLinkAmnesty => GetIntSlotValue("DeathLinkAmnesty");
     // 0 = Legacy, 1 = Collection; absent from older APWorlds (-1, same as Legacy)
     public int SeedGameVersion => GetIntSlotValue("GameVersion");
     // Determines what the APWorld version is in Slot Data. We multiply by 100 since Slot Data uses ints

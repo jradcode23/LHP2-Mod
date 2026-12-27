@@ -158,7 +158,7 @@ public unsafe class Player(byte* address)
     }
 }
 
-public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte* P3BaseAddress, int amnesty)
+public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte* P3BaseAddress)
 {
     private readonly Player Player1 = new(P1BaseAddress);
     private readonly Player Player2 = new(P2BaseAddress);
@@ -171,7 +171,7 @@ public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte
     private bool _receivedDeath;
 
     // Variables and functions relating to receiving a negative effect
-    private int _receiveDeathAmnesty = amnesty;
+    private int _receiveDeathAmnesty = 0;
     private readonly Queue<ReceivedEffect> _inboundEffectQueue = new();
     private readonly object _inboundEffectQueueLock = new();
     private bool _isProcessingInboundQueue;
@@ -263,13 +263,25 @@ public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte
         if (_receiveDeathAmnesty > 0)
         {
             _receiveDeathAmnesty--;
-            HintSystem.AddInterruptedMessageToFront($"{deathLinkMessage} Ignored due to amnesty. Remaining amnesty: {_receiveDeathAmnesty}", 0);
+            Mod.LHP2_AP!.UpdateDataStorage("deathLinkAmnestyReceive", _receiveDeathAmnesty);
+            HintSystem.AddInterruptedMessageToFront($"{deathLinkMessage}. Ignored due to amnesty. Remaining amnesty: {_receiveDeathAmnesty}", 0);
             Helper.PrintToLog($" Death Link received but ignored due to amnesty. Remaining amnesty: {_receiveDeathAmnesty}");
+
             lock (_receivedDeathLock)
             {
                 _receivedDeath = false;
             }
             return;
+        }
+        if (_receiveDeathAmnesty == 0)
+        {
+            int amnesty = Mod.LHP2_AP!.SlotDataInstance!.DeathLinkAmnesty;
+            if (amnesty < 0)
+            {
+                amnesty = 0;
+            }
+            Mod.LHP2_AP!.UpdateDataStorage("deathLinkAmnestyReceive", amnesty);
+            _receiveDeathAmnesty = amnesty;
         }
 
         HintSystem.AddInterruptedMessageToFront($"{deathLinkMessage}", 0);
@@ -484,7 +496,7 @@ public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte
     // Functions and variables relating to sending deaths when the player dies
     private readonly Queue<int> _outboundDeathLinkQueue = new();
     private readonly object _outboundDeathLinkQueueLock = new();
-    private int _sendDeathAmnesty = amnesty;
+    private int _sendDeathAmnesty = 0;
     public void SendPlayerDeath()
     {
         lock (_receivedDeathLock)
@@ -499,9 +511,20 @@ public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte
         if (_sendDeathAmnesty > 0)
         {
             _sendDeathAmnesty--;
+            Mod.LHP2_AP!.UpdateDataStorage("deathLinkAmnestySend", _sendDeathAmnesty);
             HintSystem.AddInterruptedMessageToFront($"Sent Death ignored due to amnesty. Remaining amnesty: {_sendDeathAmnesty}", 0);
             Helper.PrintToLog($"Sent Death ignored due to amnesty. Remaining amnesty: {_sendDeathAmnesty}");
             return;
+        }
+        if (_sendDeathAmnesty == 0)
+        {
+            int amnesty = Mod.LHP2_AP!.SlotDataInstance!.DeathLinkAmnesty;
+            if (amnesty < 0)
+            {
+                amnesty = 0;
+            }
+            Mod.LHP2_AP!.UpdateDataStorage("deathLinkAmnestySend", amnesty);
+            _sendDeathAmnesty = amnesty;
         }
         QueueOutboundDeathLink();
     }
@@ -570,6 +593,13 @@ public unsafe class PlayerHandler(byte* P1BaseAddress, byte* P2BaseAddress, byte
     public static void InitiateDeathLinkCount(int count)
     {
         _nextOutboundDeathLinkId = count;
+    }
+
+    // helper function sets the death link amnesty in between sessions
+    public void InitiateDeathLinkAmnesty(int sentCount, int receivedCount)
+    {
+        _sendDeathAmnesty = sentCount;
+        _receiveDeathAmnesty = receivedCount;
     }
 
     private void ProcessOutboundDeathLinkQueue()
