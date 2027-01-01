@@ -218,7 +218,7 @@ public class APHandler(string server, int port, string slot, string password)
     private static long[] BuildLocationIds()
     {
         var ids = new List<long>();
-        ids.AddRange(Enumerable.Range(gameOffset, Game.MaxItemID).Select(i => (long)i));
+        ids.AddRange(Enumerable.Range(gameOffset, Game.MaxItemID + 1).Select(i => (long)i));
         return [.. ids];
     }
 
