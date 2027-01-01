@@ -133,7 +133,7 @@ public unsafe class Player(byte* address)
     {
         if (BaseAddress == null || PlayerStruct == null)
         {
-            Helper.PrintToLog("Cannot receive negative effect: Player is null.");
+            // Helper.PrintToLog("Cannot receive negative effect: Player is null.");
             return true;
         }
         return false;
